@@ -1,3 +1,4 @@
+import { mountRepairConsole } from './repair-console.js';
 import { revealGameFeedback } from './workspace.js';
 import { mountLearningTrace, arcadeTrace, readableInstruction as formatInstruction } from './learning-trace.js';
 import { createIcon } from '../icons.js';
@@ -116,6 +117,7 @@ export function mountArcade(root) {
     const mission = mountMission(root, game);
     let busy = false;
     let inspector;
+    let repair;
     let selectedColor = 'mint';
     const availablePaintColors = game.template === 'pixel-studio' && game.assessment?.commands.length
         ? [...new Set(game.assessment.commands.map(command => command.split(' ')[3]))]
@@ -144,7 +146,7 @@ export function mountArcade(root) {
     function render(state) {
         mission.update(state);
         world.replaceChildren();
-        const currentLines = lines();
+        const currentLines = game.repair || root.hasAttribute('data-predicting') ? [] : lines();
         if (puzzleTemplates.includes(game.template)) {
             const stringSteps = game.template === 'string-forge'
                 ? currentLines.slice(0, 12).map((command, idx) => {
@@ -298,13 +300,24 @@ export function mountArcade(root) {
             });
             world.append(chrome, missionBox, checklist, files, node('p', 'A safe simulator. Commands never access your computer.', 'scene-instruction'));
         }
+        if (game.repair) {
+            for (const control of world.querySelectorAll('button')) {
+                const tile = node('span', '', control.className);
+                const label = control.getAttribute('aria-label');
+                if (label) {
+                    tile.setAttribute('role', 'img');
+                    tile.setAttribute('aria-label', label.replace(/^(Paint|Select|Read|Flip) /, ''));
+                }
+                tile.append(...control.childNodes);
+                control.replaceWith(tile);
+            }
+        }
     }
     function preview() {
         conceptCheck.reset();
         selectedPosition = null;
         const program = lines();
         const result = evaluateArcade(game, program);
-        render(result.state);
         count.textContent = `${program.length} / ${limit} instructions`;
         root.querySelector('[data-arcade-undo]').disabled = busy || !program.length;
         root.querySelectorAll('[data-add-command]').forEach(control => { control.disabled = busy || program.length >= limit; });
@@ -316,6 +329,14 @@ export function mountArcade(root) {
             row.dataset.instructionIndex = String(index);
             const codeEl = node('code', '');
             codeEl.append(renderHighlightedCode(root.ownerDocument, readableInstruction(game.template, command)));
+            if (game.repair) {
+                const pick = button('', 'repair-line-pick', `Edit line ${index + 1}: ${readableInstruction(game.template, command)}`, () => repair.selectLine(index));
+                pick.append(node('small', String(index + 1)), codeEl);
+                if (command !== game.repair.starter[index]) pick.append(node('span', 'Edited', 'repair-edited'));
+                row.append(pick);
+                programList.append(row);
+                return;
+            }
             row.append(node('small', String(index + 1)), codeEl);
             const remove = button('', 'instruction-remove', `Remove step ${index + 1}`, () => {
                 const updated = lines(); updated.splice(index, 1); code.value = updated.join('\n'); preview();
@@ -340,10 +361,11 @@ export function mountArcade(root) {
             programList.append(row);
         });
         inspector?.refresh();
+        render(game.repair ? evaluateArcade(game, []).state : result.state);
         root.dataset.playState = 'ready';
-        output.textContent = program.length >= limit ? 'Instruction limit reached. Undo or remove a step to make changes.' : program.length ? 'Program changed. Run to check the goal.' : 'Add instructions, then run your program.';
-        root.querySelector('[data-execution-label]').textContent = program.length ? 'Preview' : 'Not run';
-        previewStatus.textContent = program.length ? 'Preview of your instructions. Run to check the goal.'
+        output.textContent = game.repair ? 'Run the current program to check the goal.' : program.length >= limit ? 'Instruction limit reached. Undo or remove a step to make changes.' : program.length ? 'Program changed. Run to check the goal.' : 'Add instructions, then run your program.';
+        root.querySelector('[data-execution-label]').textContent = program.length && !game.repair ? 'Preview' : 'Not run';
+        previewStatus.textContent = game.repair ? 'Starting state. Run or step to see what changes.' : program.length ? 'Preview of your instructions. Run to check the goal.'
             : ['pixel-studio', 'sort-lab', 'logic-switchboard'].includes(game.template) ? firstSteps[game.template] : 'Your starting state. Build a program below.';
     }
     function select(label, values) {
@@ -365,6 +387,7 @@ export function mountArcade(root) {
         return true;
     }
     function add(command) {
+        if (game.repair) return false;
         if (busy || !command || !commandAvailable(command)) return false;
         const program = lines();
         if (program.length >= limit) { output.textContent = `Use at most ${limit} instructions. Remove a step to change your program.`; return false; }
@@ -374,6 +397,7 @@ export function mountArcade(root) {
         return true;
     }
     function paint(x, y) {
+        if (game.repair) return;
         if (busy) return;
         const program = lines();
         const command = `paint ${x} ${y} ${selectedColor}`;
@@ -537,6 +561,7 @@ export function mountArcade(root) {
         } finally {
             busy = false; root.setAttribute('aria-busy', 'false');
             root.querySelectorAll('button, input, select, textarea').forEach(control => { control.disabled = false; });
+            repair?.refresh();
             root.querySelector('[data-arcade-run]').disabled = lines().length === 0;
             syncOperand();
             root.querySelector('[data-arcade-undo]').disabled = !lines().length;
@@ -560,8 +585,11 @@ export function mountArcade(root) {
     });
     root.querySelector('[data-arcade-hint]').addEventListener('click', () => { output.textContent = game.hint; revealGameFeedback(output); });
     root.querySelector('[data-arcade-reset]').addEventListener('click', () => {
+        if (!busy && repair) { repair.reset(); return; }
         if (!busy) { code.value = ''; history.length = 0; historyIndex = 0; if (terminalInput) terminalInput.value = ''; preview(); output.textContent = 'Ready when you are.'; }
     });
     inspector = mountLearningTrace(root, game, lines, program => arcadeTrace(game, program, evaluateArcade), render, () => busy);
-    preview();
+    repair = mountRepairConsole(root, game, program => { code.value = program.join('\n'); preview(); }, () => busy);
+    if (repair) repair.reset();
+    else preview();
 }

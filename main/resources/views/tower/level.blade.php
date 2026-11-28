@@ -15,8 +15,12 @@
         <section id="tower-stage-{{ $loop->index }}" class="tower-stage" data-tower-stage="{{ $loop->index }}" @if($loop->index > 0 && !in_array($loop->index - 1, $done, true)) hidden @endif>
             @if($loop->count > 1)<p class="step-pill">Stage {{ $loop->iteration }} / {{ $loop->count }}</p>@endif
             @php($completionUrl = auth()->check() ? route('tower.complete', [$level, $revision->id, $loop->index]) : null)
+            @php($repairStation = app(\App\Services\Games\PracticeChallenges::class)->repairStation($instance))
+            @if($repairStation !== null)
+                <p class="tower-repair-link"><a class="quiet-link" href="{{ route('arcade', ['game' => $repairStation, 'mode' => 'repair', 'floor' => $level->position]) }}">Practice debugging</a></p>
+            @endif
             @if($instance['template'] === 'choice-quiz')@include('learning.quiz', ['quiz' => $instance, 'module' => null, 'towerActivity' => true])
-            @else @include('learning.activity', ['game' => $instance, 'module' => null, 'trial' => false]) @endif
+            @else @include('learning.activity', ['game' => $instance, 'module' => null, 'trial' => false, 'towerActivity' => true]) @endif
         </section>
     @endforeach
     </div>

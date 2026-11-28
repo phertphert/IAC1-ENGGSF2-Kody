@@ -684,3 +684,30 @@
     .game-card .logic-switch { padding: .4rem .45rem; gap: .3rem; }
     .switch-rocker { font-size: .6875rem; padding: .1rem .35rem; }
 }
+
+/* Repair missions keep a fixed-size program and reuse the activity's live board. */
+.repair-console { display: grid; gap: .55rem; padding: .75rem; background: var(--surface-raised, var(--surface)); border-inline-start: 3px solid var(--accent); }
+.repair-console-heading, .repair-tools { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: end; }
+.repair-console-heading { justify-content: space-between; align-items: center; }
+.repair-console :is(h3, p) { margin: 0; }
+.repair-console [data-repair-status]:empty { display: none; }
+.repair-console [data-repair-budget] { font-size: .875rem; font-weight: 700; }
+.repair-tools > label { display: grid; gap: .25rem; flex: 1 1 9rem; min-width: 0; }
+.repair-tools select, .trace-breakpoint select { min-height: 44px; min-width: 0; max-width: 100%; }
+.repair-tools select { width: 100%; }
+.trace-breakpoint { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-block: .5rem; }
+[data-repair-game] :is(.first-play-cue, .command-buttons, .game-option, .program-arrange, .game-help, .instruction-remove, [data-arcade-controls], [data-game-undo], [data-arcade-undo]) { display: none !important; }
+.tower-repair-link { margin-block: .25rem .75rem; }
+.trace-breakpoint[hidden], .trace-prediction[hidden] { display: none; }
+.trace-prediction { min-width: 0; margin-block: .75rem; padding: .75rem; border: 1px solid var(--accent-line); border-radius: .75rem; }
+.trace-prediction legend { padding-inline: .35rem; overflow-wrap: anywhere; font-weight: 700; }
+.trace-prediction-options { display: grid; gap: .5rem; }
+.trace-prediction-options > button { min-height: 44px; justify-content: flex-start; white-space: pre-wrap; text-align: start; overflow-wrap: anywhere; font-family: monospace; }
+[data-repair-game] [data-arcade-world] :is(.pixel-tile, .file-inspect, .sort-tile, .logic-toggle) { cursor: default; }
+.repair-line-pick { display: flex; align-items: center; gap: .5rem; width: 100%; min-width: 0; min-height: 44px; border: 0; border-radius: .5rem; color: inherit; background: transparent; text-align: start; }
+.repair-line-pick:hover, .repair-line-pick:focus-visible { background: var(--accent-soft); }
+@media (max-width: 760px) {
+    .play-focus-surface[data-repair-game] :is(.arcade-workbench, .garden-workbench) { height: auto; }
+    .play-focus-surface[data-repair-game] .game-controls { max-height: none; overflow: visible; padding-inline-end: 0; }
+}
+.repair-edited { margin-inline-start: auto; color: var(--accent); font: 700 .75rem/1.2 var(--font-body, sans-serif); }

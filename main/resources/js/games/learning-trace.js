@@ -39,6 +39,19 @@ export function stateText(game, state) {
     return Object.entries(state.files).map(([name, content]) => `${name}: ${content}`).join('\n');
 }
 
+export function predictionOptions(game, trace, cursor) {
+    const frame = trace.frames[cursor];
+    if (!frame) return [];
+    const before = stateText(game, trace.frames[cursor - 1]?.state ?? trace.initial);
+    const after = stateText(game, frame.state);
+    const other = before === after
+        ? trace.frames.slice(cursor + 1).map(item => stateText(game, item.state)).find(text => text !== after)
+        : before;
+    if (other === undefined) return [];
+    const options = [{ text: after, correct: true }, { text: other, correct: false }];
+    return cursor % 2 === 0 ? options.reverse() : options;
+}
+
 export function mountLearningTrace(root, game, getProgram, buildTrace, render, isBusy) {
     const document = root.ownerDocument;
     const panel = document.createElement('details');
@@ -61,8 +74,27 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
     const afterVal = document.createElement('pre'); afterBox.append(afterLabel, afterVal);
     diffCard.append(beforeBox, afterBox);
     const actions = document.createElement('div'); actions.className = 'trace-actions';
+    const breakpointLabel = document.createElement('label');
+    breakpointLabel.className = 'trace-breakpoint'; breakpointLabel.textContent = 'Pause replay after';
+    const breakpoint = document.createElement('select'); breakpointLabel.append(breakpoint);
+    const breakpointOption = (value, text) => {
+        const option = document.createElement('option'); option.value = value; option.textContent = text; return option;
+    };
+    if (game.repair) panel.open = true;
+    const predictionEntry = root.querySelector('[data-tower-predict]');
+    const prediction = document.createElement('fieldset');
+    prediction.className = 'trace-prediction'; prediction.hidden = true;
+    const predictionPrompt = document.createElement('legend');
+    const predictionChoices = document.createElement('div'); predictionChoices.className = 'trace-prediction-options';
+    prediction.append(predictionPrompt, predictionChoices);
     let trace, cursor = 0, replayToken = 0;
+    const refreshPrediction = () => {
+        if (!predict) return;
+        predict.disabled = isBusy() || predictionOptions(game, trace, cursor).length === 0;
+        if (predictionEntry) predictionEntry.disabled = predict.disabled;
+    };
     const show = () => {
+        prediction.hidden = true;
         const frame = trace.frames[cursor - 1]; const current = frame?.state ?? trace.initial;
         const previous = cursor > 1 ? trace.frames[cursor - 2]?.state : trace.initial;
         state.textContent = stateText(game, current);
@@ -79,6 +111,7 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
         if (label) label.textContent = frame ? `Preview step ${cursor}` : 'Not run';
         back.disabled = isBusy() || cursor <= 0;
         step.disabled = isBusy() || cursor >= trace.frames.length;
+        refreshPrediction();
         render(current);
     };
     const highlight = index => {
@@ -98,19 +131,59 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
     const replay = button('Replay', async () => {
         const token = ++replayToken; cursor = 0; show();
         const reduced = document.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        while (cursor < trace.frames.length && token === replayToken && !isBusy()) {
+        const line = breakpoint.value === '' ? -1 : Number(breakpoint.value);
+        const match = trace.frames.findIndex(frame => frame.index === line);
+        const stop = match === -1 ? trace.frames.length : match + 1;
+        while (cursor < stop && token === replayToken && !isBusy()) {
             if (!reduced) await new Promise(resolve => setTimeout(resolve, 500));
             if (token !== replayToken || isBusy() || !root.isConnected) break;
             cursor++; show();
         }
+        if (cursor === stop && match >= 0 && token === replayToken && !isBusy()) {
+            status.textContent = `Paused after line ${line + 1}. ${status.textContent}`;
+        }
     });
     const restart = button('Restart', () => { replayToken++; cursor = 0; show(); });
-    panel.append(actions, status, diffCard, statePanel);
+    const predict = root.hasAttribute('data-trace-prediction') ? button('Predict next step', () => {
+        replayToken++;
+        root.dataset.predicting = '';
+        show();
+        const frame = trace.frames[cursor];
+        const instruction = readableInstruction(game.template, getProgram()[frame.index]);
+        predictionPrompt.textContent = `What will the state be after line ${frame.index + 1}: ${instruction}?`;
+        predictionChoices.replaceChildren(...predictionOptions(game, trace, cursor).map(option => {
+            const answer = document.createElement('button');
+            answer.type = 'button'; answer.className = 'button button-secondary'; answer.textContent = option.text;
+            answer.addEventListener('click', () => {
+                if (isBusy() || prediction.hidden) return;
+                cursor++; show();
+                status.textContent = `${option.correct ? 'Correct.' : 'Compare your prediction with the actual state below.'} ${status.textContent}`;
+                (predict.disabled ? status : predict).focus({ preventScroll: true });
+            });
+            return answer;
+        }));
+        prediction.hidden = false;
+        predictionChoices.firstElementChild?.focus({ preventScroll: true });
+    }) : null;
+    predictionEntry?.addEventListener('click', () => {
+        panel.open = true;
+        predict?.click();
+        prediction.scrollIntoView({ block: 'nearest' });
+    });
+    panel.append(actions, breakpointLabel, prediction, status, diffCard, statePanel);
     const controls = root.querySelector('.game-controls');
     controls.querySelector('.game-extras').append(panel);
     const refresh = (paint = false) => {
         replayToken++;
         const program = getProgram(); trace = buildTrace(program); cursor = 0;
+        prediction.hidden = true;
+        delete root.dataset.predicting;
+        refreshPrediction();
+        const selectedBreakpoint = breakpoint.value;
+        const executedLines = [...new Set(trace.frames.map(frame => frame.index))];
+        breakpoint.replaceChildren(breakpointOption('', 'No breakpoint'), ...executedLines.map(index => breakpointOption(String(index), `Line ${index + 1}`)));
+        if (executedLines.includes(Number(selectedBreakpoint)) && selectedBreakpoint !== '') breakpoint.value = selectedBreakpoint;
+        breakpointLabel.hidden = executedLines.length < 2;
         highlight();
         diffCard.hidden = true;
         state.textContent = `Initial state\n${stateText(game, trace.initial)}`;

@@ -1,0 +1,9 @@
+# Arcade repair and Tower prediction
+
+Arcade now offers **Build** and **Repair**. In Repair, run a starter that misses the goal, replay it one line at a time or pause after a selected line, and pick a line in the pseudocode to replace. The edit budget is one line relative to the original; applying another patch replaces the earlier patch. Each mission ends with a question that applies the same idea to a different example. The sequence covers coordinates, arithmetic and assignment, sorting, file copy and verification, logic gates, strings, stacks, routes, loops, and conditions.
+
+On Tower simulator stages, add instructions and choose **Predict** beside Run. Pick the expected state, see the actual result of that instruction, and compare the before and after values. Back, Step, and Replay remain available. Compatible Tower stages also link to an Arcade Repair mission for the same concept. Returning to the floor does not complete it. Existing Tower quizzes, stored level revisions, and server clearance rules are unchanged.
+
+References consulted: [Code.org Debugging in Maze](https://studio.code.org/courses/express-2025/units/1/lessons/2/levels/2) for broken-program tasks, [Human Resource Machine](https://tomorrowcorporation.com/humanresourcemachine) for constraints as part of the puzzle, and [VisuAlgo Sorting](https://visualgo.net/en/sorting) for playback and inspectable program state. Kody's missions, code, and assets are original.
+
+Automated checks should prove the broken starters fail, every station can be repaired within budget, and browser and server simulation agree. For the next learner pilot, give first-time learners one Repair without coaching, then an unseen Build with new inputs. Observe whether they find the controls, can explain the mistake, and apply the concept again without guessing. Keep those observations separate from technical test results.

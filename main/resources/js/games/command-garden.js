@@ -1,3 +1,4 @@
+import { mountRepairConsole } from './repair-console.js';
 import { revealGameFeedback } from './workspace.js';
 import { mountMission } from './mission.js';
 import { mountLearningTrace, readableInstruction } from './learning-trace.js';
@@ -35,7 +36,7 @@ export function runProgram(instance, program, { repeat = false, conditional = fa
     let position = [...instance.start];
     const crystals = new Set(instance.crystals.map(key));
     const trace = [];
-    const result = (success, message) => ({ success, message, trace, position, crystals: [...crystals] });
+    const result = (success, message, blocked = null) => ({ success, message, trace, position, crystals: [...crystals], blocked });
     if (!Array.isArray(program) || program.length === 0) return result(false, 'Add a move, then run your program.');
     if (program.length > instance.maxCommands || program.some((command) => !Object.hasOwn(moves, command))) return result(false, 'This program has too many steps or an unknown instruction.');
     const ruleError = programRuleError(instance, program);
@@ -46,7 +47,7 @@ export function runProgram(instance, program, { repeat = false, conditional = fa
         for (const [index, command] of program.entries()) {
             const move = moves[command];
             const next = [position[0] + move[0], position[1] + move[1]];
-            if (!path.has(key(next))) return result(false, `Step ${trace.length + 1} leaves the path. Check that move and try again.`);
+            if (!path.has(key(next))) return result(false, `Step ${trace.length + 1} leaves the path. Check that move and try again.`, { index, cycle: cycle + 1 });
             const before = [...position];
             const crystalHere = crystals.has(key(next));
             position = next;
@@ -79,6 +80,7 @@ export function mountGarden(root) {
     const program = [];
     let running = false;
     let inspector;
+    let repair;
     let selected = -1;
     const tiles = [];
     const mission = mountMission(root, instance);
@@ -119,7 +121,7 @@ export function mountGarden(root) {
         tiles.forEach(({ tile }) => {
             tile.classList.remove('preview-step-tile', 'collision-tile');
         });
-        if (!program.length || running) return;
+        if (!program.length || running || instance.repair || root.hasAttribute('data-predicting')) return;
         const preview = previewGardenRoute(instance, program, {
             repeat: Boolean(root.querySelector('[data-game-repeat]')?.checked),
             conditional: Boolean(root.querySelector('[data-game-conditional]')?.checked),
@@ -209,11 +211,22 @@ export function mountGarden(root) {
             instruction.append(renderHighlightedCode(document, codeText));
             step.dataset.instructionIndex = String(index);
             step.append(number, instruction);
-            step.setAttribute('aria-label', `Step ${index + 1}: ${command}`);
-            step.setAttribute('aria-pressed', String(index === selected)); step.disabled = running;
-            step.addEventListener('click', () => { selected = index; renderProgram(); programTrack.querySelectorAll('.program-step')[index]?.focus(); });
+            if (instance.repair && command !== instance.repair.starter[index]) {
+                const edited = document.createElement('span');
+                edited.className = 'repair-edited'; edited.textContent = 'Edited';
+                step.append(edited);
+            }
+            step.setAttribute('aria-label', `${instance.repair ? 'Edit line' : 'Step'} ${index + 1}: ${command}`);
+            if (!instance.repair) step.setAttribute('aria-pressed', String(index === selected));
+            step.disabled = running;
+            step.addEventListener('click', () => {
+                if (repair) { repair.selectLine(index); return; }
+                selected = index;
+                renderProgram();
+                programTrack.querySelectorAll('.program-step')[index]?.focus();
+            });
             step.addEventListener('keydown', (event) => {
-                if (running) return;
+                if (running || instance.repair) return;
                 if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); selected = index; editStep('remove'); }
                 else if (event.altKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); selected = index; editStep(event.key === 'ArrowLeft' ? 'earlier' : 'later'); }
             });
@@ -230,17 +243,17 @@ export function mountGarden(root) {
         root.querySelector('[data-execution-label]').textContent = 'Not run';
         success.hidden = true;
         liveBranchChip.hidden = true;
-        feedback.textContent = program.length ? 'Program changed. Run to check the goal.' : 'Add moves, then run your program.';
+        feedback.textContent = instance.repair ? 'Run the current program to check the goal.' : program.length ? 'Program changed. Run to check the goal.' : 'Add moves, then run your program.';
         renderProgram();
+        inspector?.refresh();
         renderBoard();
         tiles.forEach(({ tile }) => tile.classList.remove('visited-tile'));
-        inspector?.refresh();
     };
     root.querySelectorAll('[data-game-repeat], [data-game-conditional]').forEach(input => input.addEventListener('change', () => {
         if (!running) { changed(); feedback.textContent = 'Rule updated. Run your program to test it.'; }
     }));
     const editStep = (action) => {
-        if (running || selected < 0) return;
+        if (running || instance.repair || selected < 0) return;
         if (action === 'remove') { program.splice(selected, 1); selected = Math.min(selected, program.length - 1); }
         else {
             const destination = selected + (action === 'earlier' ? -1 : 1);
@@ -253,16 +266,17 @@ export function mountGarden(root) {
     later?.addEventListener('click', () => editStep('later'));
     remove?.addEventListener('click', () => editStep('remove'));
     const addMove = (command) => {
-        if (running) return;
+        if (running || instance.repair) return;
         if (program.length >= instance.maxCommands) { feedback.textContent = `Keep it to ${instance.maxCommands} instructions. Undo a step to change your program.`; return; }
         program.push(command); selected = program.length - 1; changed();
         programTrack.scrollTop = programTrack.scrollHeight;
     };
     root.querySelectorAll('[data-command]').forEach((button) => button.addEventListener('click', () => addMove(button.dataset.command)));
-    const undo = () => { if (!running) { program.pop(); selected = Math.min(selected, program.length - 1); changed(); } };
+    const undo = () => { if (!running && !instance.repair) { program.pop(); selected = Math.min(selected, program.length - 1); changed(); } };
     root.querySelector('[data-game-undo]').addEventListener('click', undo);
     root.querySelector('[data-game-reset]').addEventListener('click', () => {
         if (running) return;
+        if (repair) { repair.reset(); return; }
         program.length = 0; selected = -1;
         root.querySelectorAll('input[type=checkbox]').forEach((input) => { input.checked = false; });
         changed();
@@ -290,7 +304,7 @@ export function mountGarden(root) {
         root.querySelector('[data-execution-label]').textContent = 'Running';
         root.dataset.playState = 'running'; root.setAttribute('aria-busy', 'true');
         const result = runProgram(instance, program, { repeat: root.querySelector('[data-game-repeat]')?.checked, conditional: root.querySelector('[data-game-conditional]')?.checked });
-        root.querySelectorAll('button, input').forEach((control) => { control.disabled = true; });
+        root.querySelectorAll('button, input, select').forEach((control) => { control.disabled = true; });
         if (!checkingAnswer) feedback.textContent = 'Kody is following your instructions…';
         const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
         try {
@@ -314,6 +328,7 @@ export function mountGarden(root) {
                 tiles.find(({ point }) => key(point) === key(frame.position))?.tile.classList.add('visited-tile');
                 programTrack.querySelectorAll('.program-step').forEach((step, index) => step.classList.toggle('executing', index === frame.index));
             }
+            if (result.blocked) inspector.highlight(result.blocked.index);
             root.querySelector('[data-execution-label]').textContent = result.success ? 'Goal reached' : 'Needs changes';
             feedback.textContent = result.message; success.hidden = !result.success;
             root.dataset.playState = result.success ? 'success' : 'retry';
@@ -330,7 +345,8 @@ export function mountGarden(root) {
         } finally {
             running = false;
             root.setAttribute('aria-busy', 'false');
-            root.querySelectorAll('button, input').forEach((control) => { control.disabled = false; });
+            root.querySelectorAll('button, input, select').forEach((control) => { control.disabled = false; });
+            repair?.refresh();
             updateTools();
             inspector.refresh();
             if (root.dataset.playState === 'checking') {
@@ -343,11 +359,21 @@ export function mountGarden(root) {
     inspector = mountLearningTrace(root, instance, () => [...program], (instructions) => {
         const conditional = !!root.querySelector('[data-game-conditional]')?.checked;
         const result = runProgram(instance, instructions, { repeat: !!root.querySelector('[data-game-repeat]')?.checked, conditional });
+        const frames = result.trace.map(frame => ({ index: frame.index, state: frame, explanation: `Iteration ${frame.cycle}. MOVE ${instructions[frame.index].toUpperCase()}.${instance.mode === 'conditional' ? ` Crystal condition: ${frame.crystalHere ? 'TRUE' : 'FALSE'}; collection rule ${conditional ? 'on' : 'off'}.` : ''}` }));
+        if (result.blocked) {
+            const { index, cycle } = result.blocked;
+            frames.push({ index, state: result, explanation: `Iteration ${cycle}, line ${index + 1}: ${readableInstruction(instance.template, instructions[index])} leaves the path. Position stays unchanged.` });
+        }
         return {
             initial: { position: instance.start, crystals: instance.crystals },
-            frames: result.trace.map(frame => ({ index: frame.index, state: frame, explanation: `Iteration ${frame.cycle}. MOVE ${instructions[frame.index].toUpperCase()}.${instance.mode === 'conditional' ? ` Crystal condition: ${frame.crystalHere ? 'TRUE' : 'FALSE'}; collection rule ${conditional ? 'on' : 'off'}.` : ''}` })),
+            frames,
             message: instructions.length ? `Preview only. ${result.message}` : 'Add a movement to inspect its effect.',
         };
     }, state => renderBoard(state.position, state.crystals.map(point => Array.isArray(point) ? key(point) : point)), () => running);
-    inspector.refresh(); renderBoard(); renderProgram();
+    repair = mountRepairConsole(root, instance, instructions => {
+        program.splice(0, program.length, ...instructions);
+        changed();
+    }, () => running);
+    if (repair) repair.reset();
+    else { inspector.refresh(); renderBoard(); renderProgram(); }
 }
