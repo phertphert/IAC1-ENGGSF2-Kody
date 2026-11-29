@@ -3,8 +3,10 @@
 @section('content')
 <section class="page-width arcade-page" data-focus-default>
     <header class="practice-header">
-        <div class="practice-header-main">
-            <h1>{{ $game['title'] }}</h1>
+        <h1>{{ $game['title'] }}</h1>
+        <details class="practice-options">
+            <summary>Change activity</summary>
+            <div class="practice-drawer">
             @if($canRepair)
                 <nav class="practice-levels repair-modes" aria-label="Play mode">
                     <a href="{{ route('arcade', array_filter(['game' => $selected, 'level' => $level, 'floor' => $floor])) }}" @if(!$repair) aria-current="page" @endif>Build</a>
@@ -16,10 +18,6 @@
                     @foreach($levels as $value => $label)<a href="{{ route('arcade', ['game' => $selected, 'level' => $value]) }}" @if($level === $value) aria-current="page" @endif>{{ $label }}</a>@endforeach
                 </nav>
             @endif
-        </div>
-        <details class="practice-options">
-            <summary>Change activity</summary>
-            <div class="practice-drawer">
                 <nav class="practice-activity-grid" aria-label="Practice activities">
                     @foreach($cabinets as $slug => $instance)
                         @php
@@ -35,16 +33,6 @@
                         </a>
                     @endforeach
                 </nav>
-                @unless($repair)<form method="get" action="{{ route('arcade') }}" class="practice-picker" data-practice-picker>
-                    <input type="hidden" name="level" value="{{ $level }}">
-                    <label for="practice-game">Choose a concept</label>
-                    <select id="practice-game" name="game">
-                        @foreach($cabinets as $slug => $instance)
-                            <option value="{{ $slug }}" @selected($selected === $slug)>{{ $instance['concept'] }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="button button-secondary">Open activity</button>
-                </form>@endunless
             </div>
         </details>
     </header>
@@ -58,6 +46,6 @@
     @elseif($game['template'] !== 'choice-quiz' && $level !== 'stretch')
     <a class="button button-play practice-next" data-practice-next hidden href="{{ route('arcade', ['game' => $selected, 'level' => $level === 'warmup' ? 'challenge' : 'stretch']) }}">Try the {{ $level === 'warmup' ? 'challenge' : 'stretch task' }}</a>
     @endif
-    <div class="practice-footer"><p>Practice here is free. Account progress is saved in modules and the Tower.</p><a href="{{ route('learning.catalog', ['template' => $game['template']]) }}">Find modules on this concept</a></div>
+    <div class="practice-footer"><p>Practice here is free. Account progress is saved in modules and the Tower.</p></div>
 </section>
 @endsection

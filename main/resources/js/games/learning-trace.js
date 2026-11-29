@@ -57,7 +57,7 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
     const panel = document.createElement('details');
     panel.className = 'learning-trace';
     const heading = document.createElement('summary');
-    heading.textContent = 'Step through program';
+    heading.textContent = 'Step through';
     panel.append(heading);
     const source = root.querySelector('[data-readable-program]');
     const state = document.createElement('pre'); state.className = 'trace-state'; state.tabIndex = 0; state.setAttribute('aria-label', 'Program state');
@@ -81,7 +81,6 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
         const option = document.createElement('option'); option.value = value; option.textContent = text; return option;
     };
     if (game.repair) panel.open = true;
-    const predictionEntry = root.querySelector('[data-tower-predict]');
     const prediction = document.createElement('fieldset');
     prediction.className = 'trace-prediction'; prediction.hidden = true;
     const predictionPrompt = document.createElement('legend');
@@ -91,7 +90,6 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
     const refreshPrediction = () => {
         if (!predict) return;
         predict.disabled = isBusy() || predictionOptions(game, trace, cursor).length === 0;
-        if (predictionEntry) predictionEntry.disabled = predict.disabled;
     };
     const show = () => {
         prediction.hidden = true;
@@ -165,11 +163,6 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
         prediction.hidden = false;
         predictionChoices.firstElementChild?.focus({ preventScroll: true });
     }) : null;
-    predictionEntry?.addEventListener('click', () => {
-        panel.open = true;
-        predict?.click();
-        prediction.scrollIntoView({ block: 'nearest' });
-    });
     panel.append(actions, breakpointLabel, prediction, status, diffCard, statePanel);
     const controls = root.querySelector('.game-controls');
     controls.querySelector('.game-extras').append(panel);

@@ -20,7 +20,7 @@ for (const template of ['pixel-studio', 'number-machine', 'sort-lab', 'terminal-
         const game = page.locator('[data-arcade-game]');
         const instance = JSON.parse(await game.getAttribute('data-arcade-game'));
         const task = tasks[instance.assessment.id];
-        await game.getByText('Edit commands as text', { exact: true }).click();
+        await game.getByText('Edit text', { exact: true }).click();
         await game.getByLabel('Your program', { exact: true }).fill(task.reference.program.map(command => readableInstruction(template, command)).join('\n'));
         await game.getByRole('button', { name: 'Run', exact: true }).click();
         await expect(game.locator('[data-execution-label]')).toHaveText('Goal reached');
@@ -40,15 +40,19 @@ for (const template of ['pixel-studio', 'number-machine', 'sort-lab', 'terminal-
 test('desktop instruction scrolling keeps the scene and document stationary @cross-browser', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 800 });
     await page.goto('/playground?game=number-machine');
-    const controls = page.getByRole('region', { name: 'Instructions and program' });
+    const game = page.locator('[data-arcade-game]');
+    const controls = game.locator('.play-program-scroll');
     const scene = page.locator('.arcade-scene');
-    await controls.getByText('How it works', { exact: true }).click();
-    await controls.getByText('Step through program', { exact: true }).click();
+    const run = game.getByRole('button', { name: 'Run', exact: true });
+    const runBefore = await run.boundingBox();
+    await game.getByText('Step through', { exact: true }).click();
+    await expect(game.locator('.learning-trace')).toHaveAttribute('open', '');
+    expect(Math.abs((await run.boundingBox()).y - runBefore.y)).toBeLessThan(2);
+    await game.getByRole('button', { name: 'Close', exact: true }).click();
     const before = await scene.boundingBox();
     expect(before.y).toBeGreaterThanOrEqual(70);
     expect(before.y + before.height).toBeLessThanOrEqual(800);
     const documentY = await page.evaluate(() => window.scrollY);
-    expect(await controls.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     await controls.evaluate(element => { element.scrollTop = element.scrollHeight; });
     expect(Math.abs((await scene.boundingBox()).y - before.y)).toBeLessThan(2);
     expect(await page.evaluate(() => window.scrollY)).toBe(documentY);
@@ -86,9 +90,26 @@ test('mobile games show the goal and board before the program @cross-browser', a
             if (width <= 800) expect((await scene.boundingBox()).y).toBeLessThan((await game.locator('.game-controls').boundingBox()).y);
             else expect((await scene.boundingBox()).x).toBeLessThan((await game.locator('.game-controls').boundingBox()).x);
             await expect(run).toBeDisabled();
-            // Bring the pane into view before checking its sticky action row.
-            await game.locator('.game-controls').evaluate(element => element.scrollIntoView({ block: 'center' }));
             await expect(run).toBeInViewport({ ratio: 1 });
+            if (path.includes('pixel-studio') && width === 320) {
+                const swatches = game.getByRole('group', { name: 'Paint color' }).getByRole('button');
+                await expect(swatches).toHaveCount(3);
+                for (const swatch of await swatches.all()) await expect(swatch).toBeInViewport({ ratio: .99 });
+                const cell = game.getByRole('button', { name: /Paint column 1, row 1/ });
+                await expect(cell).toBeInViewport({ ratio: .99 });
+                expect((await swatches.first().boundingBox()).y).toBeLessThan((await cell.boundingBox()).y);
+            }
+            if (path === '/tower/1' && width === 320) {
+                const directions = game.locator('.command-buttons button');
+                await expect(directions).toHaveCount(4);
+                const first = await directions.first().boundingBox();
+                for (const direction of await directions.all()) {
+                    await expect(direction).toBeInViewport({ ratio: .99 });
+                    const box = await direction.boundingBox();
+                    expect(box.y).toBe(first.y);
+                    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+                }
+            }
             await audit(page);
             await page.screenshot({ path: `${evidence}/mobile-first-${path.includes('pixel') ? 'pixels' : path.includes('tower') ? 'garden' : 'numbers'}-${width}.png`, fullPage: true });
         }

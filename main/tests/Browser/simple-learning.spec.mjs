@@ -29,7 +29,7 @@ test('@cross-browser pseudocode stays visible and bounded as the program fills',
     for (let i = 0; i < limit; i++) await game.getByRole('button', { name: 'Add right', exact: true }).click();
     await expect(code).toContainText('kody.move_right()');
     expect(Math.abs((await code.boundingBox()).height - before.height)).toBeLessThan(2);
-    await game.getByText('Step through program', { exact: true }).click();
+    await game.getByText('Step through', { exact: true }).click();
     await game.getByRole('button', { name: 'Step', exact: true }).click();
     await expect(code.locator('[aria-current="step"]')).toHaveCount(1);
     for (const width of [1280, 390]) {
@@ -53,7 +53,7 @@ test('@cross-browser Help controls have space and account forms stay accessible'
 test('@cross-browser a long activity explanation stays keyboard scrollable on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto('/playground?game=number-machine');
-    await page.getByText('How it works', { exact: true }).click();
+    await page.locator('[data-focus-surface]').getByRole('button', { name: 'Learn', exact: true }).click();
     const explanation = page.getByRole('region', { name: 'Activity explanation', exact: true });
     await explanation.evaluate(element => {
         const paragraph = element.ownerDocument.createElement('p');

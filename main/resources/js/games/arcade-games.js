@@ -418,8 +418,9 @@ export function mountArcade(root) {
         'memory-trail': 'Tap an operation to add it. Only the top of the stack changes.',
     };
     if (firstPlayCue) {
-        if (['pixel-studio', 'sort-lab', 'logic-switchboard'].includes(game.template)) firstPlayCue.textContent = 'Your board actions become instructions below. Run to check the goal.';
-        else if (game.template === 'terminal-quest' || game.assessment?.commands.length) firstPlayCue.textContent = firstSteps[game.template];
+        if (['pixel-studio', 'sort-lab', 'logic-switchboard', 'terminal-quest'].includes(game.template) || game.assessment?.commands.length) {
+            firstPlayCue.textContent = firstSteps[game.template];
+        }
         else firstPlayCue.textContent = 'Choose an operation, then select Add instruction.';
     }
     if (game.template === 'pixel-studio') {

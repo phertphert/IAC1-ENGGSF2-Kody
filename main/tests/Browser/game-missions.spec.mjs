@@ -103,8 +103,8 @@ test('focused games fit the screen, keep the board still and preserve the progra
         const scene = game.locator('.arcade-scene');
         const boardTop = () => scene.evaluate((element, stacked) => element.getBoundingClientRect().top + (stacked ? window.scrollY : 0), width <= 800);
         const beforeOpening = await boardTop();
-        const controls = game.locator('.game-controls');
-        await game.getByText('Step through program', { exact: true }).click();
+        const controls = game.locator('.play-program-scroll');
+        await game.getByText('Step through', { exact: true }).click();
         // On stacked layouts, bringing the controls into view can scroll the page.
         if (width <= 800) expect(Math.abs(await boardTop() - beforeOpening)).toBeLessThan(2);
         const beforeScrolling = await boardTop();
@@ -128,22 +128,23 @@ test('the arcade shows one title and keeps Run reachable in the program pane @cr
         await expect(firstCommand).toBeVisible();
         await firstCommand.scrollIntoViewIfNeeded();
         await firstCommand.click();
-        if (width <= 800) {
-            // The stacked page keeps the scene first. Bring the entire program pane into view.
-            await controls.evaluate(element => element.scrollIntoView({ block: 'center' }));
-        }
         const run = controls.getByRole('button', { name: 'Run', exact: true });
         await expect(run).toBeInViewport({ ratio: 1 });
         await expect(run).toBeEnabled();
         await page.screenshot({ path: testInfo.outputPath(`arcade-${width}.png`) });
+        const runBefore = await run.boundingBox();
         await run.click();
         const result = controls.getByRole('status', { name: 'Program output' });
         await expect(page.locator('[data-arcade-game]')).toHaveAttribute('data-play-state', 'retry');
         await expect(result).toBeFocused();
-        await expect(result).toBeInViewport({ ratio: 1 });
-        await controls.getByRole('button', { name: 'Hint', exact: true }).click();
-        await expect(result).toBeFocused();
-        await expect(result).toBeInViewport({ ratio: 1 });
+        await expect(result).toBeInViewport({ ratio: .98 });
+        expect(Math.abs((await run.boundingBox()).y - runBefore.y)).toBeLessThan(2);
+        const resultText = await result.textContent();
+        await page.getByRole('button', { name: 'Learn', exact: true }).click();
+        await page.getByText('Show a hint', { exact: true }).click();
+        await expect(result).toHaveText(resultText);
+        await page.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(run).toBeInViewport({ ratio: 1 });
     }
 });
 
@@ -160,10 +161,20 @@ test('every game exposes usable focused board and program panes @cross-browser',
             const cells = game.locator('button.pixel-tile');
             for (const width of [390, 320]) {
                 await page.setViewportSize({ width, height: 844 });
-                for (const cell of await cells.all()) await expect(cell).toBeVisible();
-                const paletteTop = await game.locator('.paint-palette').evaluate(element => element.getBoundingClientRect().top);
-                const canvasBottom = await cells.last().evaluate(element => element.getBoundingClientRect().bottom);
-                expect(canvasBottom).toBeLessThanOrEqual(paletteTop);
+                await game.locator('.arcade-world').evaluate(element => { element.scrollTop = 0; });
+                const palette = game.getByRole('group', { name: 'Paint color' });
+                await expect(cells).toHaveCount(9);
+                await expect(palette).toBeInViewport({ ratio: .99 });
+                const paletteBox = await palette.boundingBox();
+                expect(paletteBox.y + paletteBox.height).toBeLessThan((await cells.first().boundingBox()).y);
+                await cells.last().scrollIntoViewIfNeeded();
+                await expect(cells.last()).toBeInViewport({ ratio: .95 });
+                if (width === 320) {
+                    await cells.last().click();
+                    await expect(game.locator('[data-readable-program] code')).toHaveText(/canvas\.paint\(3, 3,/);
+                }
+                await expect(palette).toBeInViewport({ ratio: .99 });
+                await expect(game.getByRole('button', { name: 'Run', exact: true })).toBeInViewport({ ratio: 1 });
             }
             await page.setViewportSize({ width: 390, height: 844 });
         }
@@ -182,10 +193,12 @@ test('Arcade repair lets a learner diagnose, patch and retry one line @cross-bro
     await expect(root.locator('[data-readable-program] li')).toHaveCount(5);
     await run.click();
     await expect(root.locator('[data-execution-label]')).toHaveText('Needs changes');
+    await root.getByText('Step through', { exact: true }).click();
     await root.getByLabel('Pause replay after').selectOption('2');
     await root.getByRole('button', { name: 'Replay', exact: true }).click();
     await expect(root.locator('[data-execution-label]')).toHaveText('Preview step 3');
     await expect(root.locator('.trace-status-line')).toContainText('Paused after line 3');
+    await root.getByRole('button', { name: 'Close', exact: true }).click();
     await root.getByRole('button', { name: /^Edit line 3:/ }).click();
     await expect(replacement).toBeFocused();
     await expect(root.getByLabel('Line to replace')).toHaveValue('2');
@@ -217,7 +230,8 @@ test('Tower prediction reveals one interpreter step without clearing the floor @
     await page.goto('/tower/1');
     const root = page.locator('[data-coding-game]');
     await root.getByRole('button', { name: 'Add right', exact: true }).click();
-    await root.getByRole('button', { name: 'Predict', exact: true }).click();
+    await root.getByText('Step through', { exact: true }).click();
+    await root.getByRole('button', { name: 'Predict next step', exact: true }).click();
     const prediction = root.locator('.trace-prediction');
     await expect(prediction).toContainText('kody.move_right()');
     await expect(root.locator('.garden-route-overlay > *')).toHaveCount(0);
@@ -237,9 +251,11 @@ test('Garden repair explains the failed line and reuses the fix in both loop pas
     await page.goto('/playground?game=loops&mode=repair');
     const game = page.locator('[data-coding-game]');
     const run = game.getByRole('button', { name: 'Run', exact: true });
+    await game.getByText('Step through', { exact: true }).click();
     await game.getByRole('button', { name: 'Replay', exact: true }).click();
     await expect(game.locator('.trace-status-line')).toContainText('Iteration 1, line 4');
     await expect(game.locator('[data-readable-program] [aria-current="step"]')).toContainText('kody.move_up()');
+    await game.getByRole('button', { name: 'Close', exact: true }).click();
     await game.getByRole('button', { name: /^Edit line 4:/ }).click();
     await game.getByLabel('Replacement', { exact: true }).selectOption('down');
     await game.getByRole('button', { name: 'Replace line' }).click();

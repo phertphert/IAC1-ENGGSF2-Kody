@@ -55,6 +55,7 @@ test('constrained practice checks answers without replay and clears them after p
     await game.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(game.locator('[data-arcade-output]')).toContainText('provided for this task');
     await expect(page.locator('[data-game-result]')).not.toBeVisible();
+    await game.getByText('Edit text', { exact: true }).click();
     await game.getByLabel('Your program', { exact: true }).fill('add 3\nmultiply 2\nsubtract 1\nmultiply 2');
     await game.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(game.locator('[data-concept-check]')).toBeVisible();
@@ -66,6 +67,7 @@ test('constrained practice checks answers without replay and clears them after p
     await expect(game.getByLabel('17', { exact: true })).toBeFocused();
     await expectNoPlayback(playback, 'Running step');
     // A changed program must be run again and must not inherit its old answer.
+    await game.getByText('Edit text', { exact: true }).click();
     await game.getByLabel('Your program', { exact: true }).fill('add 3\nmultiply 2\nmultiply 2\nsubtract 1');
     await expect(game.locator('[data-concept-check]')).toBeHidden();
     await expect(game.locator('[data-concept-check] input:checked')).toHaveCount(0);
@@ -98,6 +100,7 @@ test('guided command references match the instructions accepted by each task', a
     ]) {
         await page.goto(`/playground?game=${template}`);
         const game = page.locator('[data-arcade-game]');
+        await game.getByRole('button', { name: 'Learn', exact: true }).click();
         await game.getByText('Command reference', { exact: true }).click();
         const help = game.locator('[data-arcade-help]');
         await expect(help).toHaveText(`For this task: ${allowed.join(', ')}. One instruction per line.`);
@@ -151,7 +154,7 @@ test('an instructor previews and saves a guided assessment without configuring a
     await expect(garden.locator('[data-concept-check] [role=status]')).toContainText('Try again');
     await expect(garden.getByLabel('3', { exact: true })).toBeFocused();
     await expectNoPlayback(feedback, 'following your instructions');
-    await garden.getByText('Step through program', { exact: true }).click();
+    await garden.getByText('Step through', { exact: true }).click();
     await garden.getByRole('button', { name: 'Restart', exact: true }).click();
     await garden.getByLabel('6', { exact: true }).check();
     await garden.getByRole('button', { name: 'Check answer', exact: true }).click();
