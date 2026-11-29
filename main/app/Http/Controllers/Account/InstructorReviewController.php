@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\ReviewInstructorRequest;
 use App\Models\InstructorApplication;
 use App\Services\Account\CredentialDocuments;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,10 +59,27 @@ class InstructorReviewController extends Controller
     public function review(ReviewInstructorRequest $request, InstructorApplication $application, ReviewInstructorApplication $review): JsonResponse|RedirectResponse
     {
         $review->handle($request->user(), $request->session()->getId(), $application, (int) $request->validated('record_version'),
-            $request->validated('decision'), $request->validated('verification_notes'), $request->boolean('credibility_reviewed'));
+            $request->validated('decision'), $request->validated('verification_notes'), $request->boolean('credibility_reviewed'),
+            $request->validated('review_due') ? CarbonImmutable::parse($request->validated('review_due'), 'UTC')->startOfDay() : null);
 
         return $request->expectsJson() ? response()->json(['message' => 'Application reviewed. The applicant will be notified.'])->header('Cache-Control', 'no-store')
             : redirect()->route('instructor-reviews.show', $application)->with('status', 'Application reviewed. The applicant will be notified.');
+    }
+
+    public function schedule(Request $request, InstructorApplication $application, ReviewInstructorApplication $review): RedirectResponse
+    {
+        Gate::authorize('review', $application);
+        $data = $request->validate([
+            'record_version' => ['required', 'integer', 'min:1'],
+            'previous_due' => ['nullable', 'integer'],
+            'timing' => ['required', 'in:now,later'],
+            'confirmed' => ['accepted'],
+            'review_due' => ['exclude_unless:timing,later', 'required', 'date_format:Y-m-d', 'after:today'],
+        ]);
+        $due = isset($data['review_due']) ? CarbonImmutable::parse($data['review_due'], 'UTC')->startOfDay() : null;
+        $review->schedule($request->user(), $request->session()->getId(), $application, (int) $data['record_version'], $due, isset($data['previous_due']) ? (int) $data['previous_due'] : null);
+
+        return redirect()->route('instructor-reviews.show', $application)->with('status', $due ? 'Reverification scheduled.' : 'Reverification required. Learner access is on hold.');
     }
 
     public function versionCredential(Request $request, InstructorApplication $application, int $version, CredentialDocuments $documents): StreamedResponse

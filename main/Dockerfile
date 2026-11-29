@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build
 
 ## Stage 2
-FROM php:8.4-cli-bookworm AS application
+FROM php:8.4-apache-bookworm AS application
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxml2-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
-        gd intl pdo_pgsql pgsql zip opcache \
+        gd intl pdo_pgsql pgsql zip opcache pcntl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -47,7 +47,13 @@ RUN composer install \
 
 COPY --from=frontend /app/public/ ./public/
 
+COPY docker/kody-uploads.ini /usr/local/etc/php/conf.d/kody-uploads.ini
+COPY docker/kody-apache.conf /etc/apache2/sites-available/000-default.conf
+RUN printf '%s\n' 'Listen ${PORT}' > /etc/apache2/ports.conf
+
+ENV PORT=8000
+RUN apache2ctl configtest
 EXPOSE 8000
 
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+CMD ["apache2-foreground"]
 

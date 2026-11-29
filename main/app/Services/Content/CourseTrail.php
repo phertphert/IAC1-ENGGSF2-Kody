@@ -12,12 +12,13 @@ class CourseTrail
     public function snapshot(LearningCourse $course, CourseRevision $revision, Collection $progress, Collection $unlocked, bool $accessible, ?int $current = null): array
     {
         $steps = $revision->modules->map(function ($slot) use ($course, $progress, $unlocked, $accessible): array {
-            $available = $slot->module->status === 'Published' && ! $slot->module->isWithdrawn();
+            $hidden = $slot->module->isUnavailable();
+            $available = $slot->module->status === 'Published' && ! $hidden;
             $completed = $progress->get($slot->id)?->completed_at !== null;
             $ready = $accessible && $available && $unlocked->get($slot->id);
 
             return ['id' => $slot->id, 'position' => $slot->position,
-                'title' => $slot->module->isWithdrawn() ? 'Lesson unavailable' : $slot->revision->title,
+                'title' => $hidden ? 'Lesson unavailable' : $slot->revision->title,
                 'kind' => $slot->revision->assessment ? 'Play & clear' : 'Read & reflect',
                 'state' => ! $available ? 'Unavailable' : (! $accessible ? 'Join to play' : ($completed ? 'Cleared' : ($ready ? 'Ready' : 'Locked'))),
                 'completed' => $completed, 'visited' => $progress->has($slot->id), 'url' => $ready ? route('course-learning.lesson', [$course, $slot->id]) : null];

@@ -63,7 +63,7 @@ class LearningHistory
         $opened = DB::table('content_accesses')->where('user_id', $user->id)->where('kind', 'module')->orderByDesc('first_opened_at')->limit(12)
             ->get(['module_id', 'first_opened_at as activity']);
         $ids = $visits->concat($opened)->sortByDesc('activity')->unique('module_id')->take(12)->pluck('module_id');
-        $modules = LearningModule::whereIn('id', $ids)->with('publishedRevision')->get()->keyBy('id');
+        $modules = LearningModule::whereIn('id', $ids)->with('publishedRevision', 'creator:id,instructor_review_due_at')->get()->keyBy('id');
 
         return $ids->map(fn ($id) => $modules->get($id))->filter()->values();
     }

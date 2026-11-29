@@ -44,7 +44,8 @@ class InstructorApplications
             DB::transaction(function () use ($actor, $sessionId, $data, $disk, $path): void {
                 $user = User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
                 app(CurrentAccountSession::class)->assert($user, $sessionId);
-                if (! in_array($user->account_role, [Role::Learner, Role::Contributor], true)) {
+                $renewal = $user->hasScheduledInstructorReview();
+                if (! $renewal && ! in_array($user->account_role, [Role::Learner, Role::Contributor], true)) {
                     throw new AuthorizationException('Learners and Contributors may apply for Instructor access.');
                 }
                 if (DB::table('contributor_applications')->where('user_id', $user->id)->where('approval_status', 'Pending')->exists()) {
@@ -52,7 +53,8 @@ class InstructorApplications
                 }
                 $application = InstructorApplication::where('user_id', $user->id)->lockForUpdate()->first();
                 if (($application?->record_version ?? 0) !== (int) $data['record_version']
-                    || ($application !== null && $application->verification_status !== 'Rejected')) {
+                    || ($renewal && $application === null)
+                    || ($application !== null && ! in_array($application->verification_status, $renewal ? ['Approved', 'Rejected'] : ['Rejected'], true))) {
                     throw ValidationException::withMessages(['record_version' => 'Your application changed or is already awaiting review. Reload its status.']);
                 }
                 if ($application !== null && ! DB::table('instructor_application_versions')->where('instructor_application_id', $application->id)->exists()) {

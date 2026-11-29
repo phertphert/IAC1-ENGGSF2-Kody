@@ -8,6 +8,8 @@
 node_modules
 vendor
 
+bootstrap/cache/*.php
+
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
@@ -32,3 +34,6 @@ AGENTS.md
 CLAUDE.md
 docs
 ops
+
+# Runtime demo credentials are never copied into either build stage.
+demo-accounts*.json

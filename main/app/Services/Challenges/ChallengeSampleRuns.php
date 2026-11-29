@@ -32,7 +32,7 @@ class ChallengeSampleRuns
             app(CurrentAccountSession::class)->assert($user, $sessionId);
             Gate::forUser($user)->authorize('create', ChallengeSubmission::class);
             $current = CodingChallenge::whereKey($challenge->id)->lockForUpdate()->firstOrFail();
-            abort_unless($current->status === 'Published' && ! $current->isWithdrawn(), 404);
+            abort_unless($current->status === 'Published' && ! $current->isUnavailable(), 404);
             abort_unless(app(ContentAccess::class)->has($user->id, 'challenge', $current->id), 403, 'Open or unlock this challenge first.');
             abort_unless($current->published_revision_id === $revisionId, 409, 'This coding challenge changed. Reload before running samples.');
 

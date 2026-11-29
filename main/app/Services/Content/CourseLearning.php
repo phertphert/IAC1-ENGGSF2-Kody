@@ -24,7 +24,7 @@ class CourseLearning
         return DB::transaction(function () use ($actor, $sessionId, $courseId, $revisionId, $confirmed): CourseEnrollment {
             $user = $this->account($actor, $sessionId);
             $course = LearningCourse::whereKey($courseId)->lockForUpdate()->firstOrFail();
-            abort_if($course->isWithdrawn(), 404);
+            abort_if($course->isUnavailable(), 404);
             $existing = CourseEnrollment::where('user_id', $user->id)->where('course_id', $course->id)->first();
             if ($existing !== null && in_array($course->status, ['Published', 'Archived'], true)) {
                 if ($this->hasAccess($user, $course, $existing->revision)) {
@@ -59,7 +59,7 @@ class CourseLearning
         return DB::transaction(function () use ($actor, $sessionId, $courseId): array {
             $user = $this->account($actor, $sessionId);
             $course = LearningCourse::whereKey($courseId)->lockForUpdate()->firstOrFail();
-            abort_if($course->isWithdrawn(), 404);
+            abort_if($course->isUnavailable(), 404);
             $enrollment = CourseEnrollment::where('user_id', $user->id)->where('course_id', $course->id)->first();
             abort_unless($course->status === 'Published' || ($course->status === 'Archived' && $enrollment !== null), 404);
             $revision = $enrollment->revision ?? $course->publishedRevision;
@@ -129,13 +129,13 @@ class CourseLearning
     public function summaries(User $user, Collection $enrollments): Collection
     {
         abort_if($enrollments->contains(fn ($enrollment) => $enrollment->user_id !== $user->id), 403);
-        (new \Illuminate\Database\Eloquent\Collection($enrollments->all()))->loadMissing('course', 'revision.modules.revision', 'revision.modules.module');
+        (new \Illuminate\Database\Eloquent\Collection($enrollments->all()))->loadMissing('course.creator:id,instructor_review_due_at', 'revision.modules.revision', 'revision.modules.module.creator:id,instructor_review_due_at');
         $rows = DB::table('course_module_progress')->whereIn('enrollment_id', $enrollments->pluck('id'))->get()->groupBy('enrollment_id');
         $admissions = app(ContentAccess::class)->states($user->id, 'course', $enrollments->pluck('course_id')->all());
 
         return $enrollments->mapWithKeys(function ($enrollment) use ($rows, $admissions): array {
             [$progress, $unlocked] = $this->pathState($enrollment->revision, $enrollment, $rows->get($enrollment->id, collect()));
-            $accessible = ! $enrollment->course->isWithdrawn() && in_array($enrollment->course->status, ['Published', 'Archived'], true)
+            $accessible = ! $enrollment->course->isUnavailable() && in_array($enrollment->course->status, ['Published', 'Archived'], true)
                 && $enrollment->revision->review_status === 'Approved'
                 && ($admissions->has($enrollment->course_id) ? $admissions->get($enrollment->course_id) : $enrollment->revision->price_kb === 0);
             $trail = app(CourseTrail::class)->snapshot($enrollment->course, $enrollment->revision, $progress, $unlocked, $accessible);
@@ -150,7 +150,7 @@ class CourseLearning
 
     private function pathState(CourseRevision $revision, ?CourseEnrollment $enrollment, ?Collection $saved = null): array
     {
-        $revision->loadMissing('modules.revision', 'modules.module');
+        $revision->loadMissing('modules.revision', 'modules.module.creator:id,instructor_review_due_at');
         $progress = ($saved ?? ($enrollment === null ? collect() : DB::table('course_module_progress')->where('enrollment_id', $enrollment->id)->get()))->keyBy('assignment_id');
         $previousComplete = true;
         $unlocked = $revision->modules->mapWithKeys(function ($slot) use ($enrollment, $progress, &$previousComplete): array {
@@ -175,14 +175,14 @@ class CourseLearning
     private function entitlement(User $user, int $courseId, int $slotId): array
     {
         $course = LearningCourse::whereKey($courseId)->lockForUpdate()->firstOrFail();
-        abort_if($course->isWithdrawn(), 404);
+        abort_if($course->isUnavailable(), 404);
         abort_unless(in_array($course->status, ['Published', 'Archived'], true), 404);
         $enrollment = CourseEnrollment::where('user_id', $user->id)->where('course_id', $course->id)->first();
         abort_unless($enrollment !== null, 403, 'Join this course to open its adventures.');
         abort_unless($this->hasAccess($user, $course, $enrollment->revision), 403, 'Unlock this course to continue.');
         $slot = CourseRevisionModule::where('course_revision_id', $enrollment->course_revision_id)->with('revision')->findOrFail($slotId);
         $module = LearningModule::whereKey($slot->module_id)->lockForUpdate()->firstOrFail();
-        abort_unless($module->status === 'Published' && ! $module->isWithdrawn() && $slot->revision->review_status === 'Approved' && $enrollment->revision->review_status === 'Approved', 404);
+        abort_unless($module->status === 'Published' && ! $module->isUnavailable() && $slot->revision->review_status === 'Approved' && $enrollment->revision->review_status === 'Approved', 404);
         if ($enrollment->sequential) {
             $unfinished = CourseRevisionModule::where('course_revision_id', $enrollment->course_revision_id)->where('position', '<', $slot->position)
                 ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('course_module_progress')
@@ -208,7 +208,7 @@ class CourseLearning
     {
         $slots = $revision->modules()->with('revision')->get();
         $modules = LearningModule::whereIn('id', $slots->pluck('module_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-        if ($slots->isEmpty() || $slots->contains(fn ($slot) => $modules->get($slot->module_id)?->status !== 'Published' || $modules->get($slot->module_id)->isWithdrawn() || $slot->revision->review_status !== 'Approved')) {
+        if ($slots->isEmpty() || $slots->contains(fn ($slot) => $modules->get($slot->module_id)?->status !== 'Published' || $modules->get($slot->module_id)->isUnavailable() || $slot->revision->review_status !== 'Approved')) {
             throw ValidationException::withMessages(['course' => 'An adventure in this course is unavailable. Try another journey.']);
         }
     }

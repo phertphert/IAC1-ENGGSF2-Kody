@@ -29,7 +29,7 @@ class BookmarkController extends Controller
                 return;
             }
             $model = $kind === 'module' ? LearningModule::class : LearningCourse::class;
-            $model::whereKey($content)->where('status', 'Published')->whereNull('staff_withdrawn_at')
+            $model::whereKey($content)->where('status', 'Published')->availableToLearners()
                 ->whereHas('publishedRevision', fn ($revision) => $revision->where('review_status', 'Approved'))->firstOrFail();
             abort_if(! $saved->exists() && DB::table('learning_bookmarks')->where('user_id', $user->id)->count() >= 100, 422, 'Your bookmarks are full. Remove an item first.');
             DB::table('learning_bookmarks')->insertOrIgnore(['user_id' => $user->id, 'kind' => $kind, 'content_id' => $content, 'created_at' => now()]);

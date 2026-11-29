@@ -52,7 +52,7 @@ class LearningController extends Controller
 
         $published = ModuleRevision::select(['id', 'module_id', 'title', 'description', 'type', 'price_kb', 'minimum_xp'])
             ->selectRaw("assessment->>'template' AS assessment_template")
-            ->with(['module.creator:id,username,account_role,account_status,email_verified_at', 'module.creator.creatorVerification'])->where('review_status', 'Approved')->whereHas('module', fn ($builder) => $builder->where('status', 'Published')->whereNull('staff_withdrawn_at')->whereColumn('published_revision_id', 'module_revisions.id'))
+            ->with(['module.creator:id,username,account_role,account_status,email_verified_at,instructor_review_due_at', 'module.creator.creatorVerification'])->where('review_status', 'Approved')->whereHas('module', fn ($builder) => $builder->where('status', 'Published')->availableToLearners()->whereColumn('published_revision_id', 'module_revisions.id'))
             ->when(trim($query) !== '', fn ($builder) => $builder->where(fn ($search) => $search->where('title', 'ilike', '%'.addcslashes(trim($query), '%_\\').'%')->orWhere('description', 'ilike', '%'.addcslashes(trim($query), '%_\\').'%')))
             ->when($template !== '', fn ($builder) => $builder->where('assessment->template', $template))
             ->orderByDesc('id')->paginate(12)->withQueryString();

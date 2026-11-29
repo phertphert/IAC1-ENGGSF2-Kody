@@ -11,7 +11,7 @@
     @php($saved = $courseProgress->get($enrollment->id))
     @php($isCourseBookmarked = ($bookmarkedCourseIds ?? collect())->has($enrollment->course_id))
     <article class="journey-card {{ $isCourseBookmarked ? 'is-bookmarked' : '' }}">
-    @if($enrollment->course->isWithdrawn())<h3>Course temporarily unavailable</h3><p>Your enrollment and progress are saved.</p>
+    @if($enrollment->course->isUnavailable())<h3>Course temporarily unavailable</h3><p>Your enrollment and progress are saved.</p>
     @else
         <div class="journey-card-head">
             <h3>{{ $enrollment->revision->title }}</h3>
@@ -28,7 +28,7 @@
     @endif
     @include('learning.saved-progress', ['saved' => $saved])
     <dl class="journey-dates"><div><dt>Joined</dt><dd>{{ $enrollment->enrolled_at->timezone('Asia/Manila')->format('M j, Y') }}</dd></div><div><dt>Last activity</dt><dd>{{ $saved['last_activity'] ? \Carbon\CarbonImmutable::parse($saved['last_activity'])->timezone('Asia/Manila')->format('M j, Y · g:i A') : 'No modules opened yet' }}</dd></div></dl>
-    @if(!$enrollment->course->isWithdrawn())<div class="journey-card-actions">@if($saved['next'])<a class="button button-play button-small" href="{{ $saved['next']['url'] }}">Continue module</a>@endif<a class="button button-secondary button-small" href="{{ route('course-learning.show', $enrollment->course_id) }}">{{ $saved['accessible'] ? 'View course' : 'Review access' }}</a></div>@endif
+    @if(!$enrollment->course->isUnavailable())<div class="journey-card-actions">@if($saved['next'])<a class="button button-play button-small" href="{{ $saved['next']['url'] }}">Continue module</a>@endif<a class="button button-secondary button-small" href="{{ route('course-learning.show', $enrollment->course_id) }}">{{ $saved['accessible'] ? 'View course' : 'Review access' }}</a></div>@endif
     </article>
 @empty<x-empty-state title="No matching courses" description="Browse courses or clear your search." :action-url="route('course-learning.catalog')" action-label="Browse courses" />@endforelse
 </div>{{ $enrollments->links() }}
@@ -36,9 +36,9 @@
 @if(in_array($filters['type'] ?? 'all', ['all', 'modules'], true))<h2>Recent modules</h2><p class="field-hint">Your latest 12 opened modules, including those in courses.</p><div class="journey-cards">
 @forelse($recentModules as $module)
     @php($isModuleBookmarked = ($bookmarkedModuleIds ?? collect())->has($module->id))
-    <article class="journey-card {{ $isModuleBookmarked ? 'is-bookmarked' : '' }}">@if($module->isWithdrawn() || $module->status !== 'Published')<h3>Module unavailable</h3><p>Your saved history is retained.</p>@else<div class="journey-card-head"><h3>{{ $module->publishedRevision->title }}</h3>@if($isModuleBookmarked)<span class="bookmark-pill"><x-action-icon name="bookmark" class="bookmark-icon"/>Saved</span>@endif</div>@endif
+    <article class="journey-card {{ $isModuleBookmarked ? 'is-bookmarked' : '' }}">@if($module->isUnavailable() || $module->status !== 'Published')<h3>Module unavailable</h3><p>Your saved history is retained.</p>@else<div class="journey-card-head"><h3>{{ $module->publishedRevision->title }}</h3>@if($isModuleBookmarked)<span class="bookmark-pill"><x-action-icon name="bookmark" class="bookmark-icon"/>Saved</span>@endif</div>@endif
     @if($moduleProgress->has($module->id))@php($saved = $moduleProgress->get($module->id))@include('learning.saved-progress', ['saved' => $saved])<p class="field-hint">Last opened: {{ $saved['last_activity'] ? \Carbon\CarbonImmutable::parse($saved['last_activity'])->timezone('Asia/Manila')->format('M j, Y') : 'Not recorded' }}</p>@endif
-    @if(!$module->isWithdrawn() && $module->status === 'Published')<a class="button button-secondary button-small" href="{{ route('modules.show', $module) }}">View module</a>@endif</article>
+    @if(!$module->isUnavailable() && $module->status === 'Published')<a class="button button-secondary button-small" href="{{ route('modules.show', $module) }}">View module</a>@endif</article>
 @empty<p>Open a module to start your recent learning history.</p>@endforelse
 </div>
 @endif

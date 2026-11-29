@@ -84,7 +84,7 @@ class ContentFeedback
     {
         $class = $this->model($kind);
         $target = $class::whereKey($id)->lockForUpdate()->firstOrFail();
-        abort_if($target->isWithdrawn(), 404);
+        abort_if($target->isUnavailable(), 404);
         if ($kind === 'course') {
             $outline = app(CourseLearning::class)->outline($user, $sessionId, $id);
 

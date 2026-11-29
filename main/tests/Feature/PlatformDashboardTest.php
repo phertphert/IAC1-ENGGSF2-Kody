@@ -60,12 +60,15 @@ test('B01 dashboard has bounded panels and constant query count as enrollments g
     for ($index = 0; $index < 8; $index++) {
         joinCourse(courseFixture(true, overrides: ['title' => 'Journey '.$index]), $user);
     }
+    $heldCourse = courseFixture(true, overrides: ['title' => 'Held journey']);
+    joinCourse($heldCourse, $user);
+    User::findOrFail($heldCourse->created_by)->forceFill(['instructor_review_due_at' => now()])->save();
     $queries = [];
     DB::listen(function (QueryExecuted $event) use (&$queries): void {
         $queries[] = $event->sql;
     });
     $snapshot = app(PlatformDashboard::class)->snapshot($user);
-    expect($snapshot['courses'])->toHaveCount(4)->and($snapshot['activity'])->toHaveCount(0)->and(count($queries))->toBeLessThanOrEqual(8);
+    expect($snapshot['courses'])->toHaveCount(4)->and($snapshot['courses']->pluck('course_id'))->not->toContain($heldCourse->id)->and($snapshot['activity'])->toHaveCount(0)->and(count($queries))->toBeLessThanOrEqual(8);
     foreach ($snapshot['courses'] as $enrollment) {
         expect((int) $enrollment->total_lessons)->toBe(1)->and((int) $enrollment->completed_lessons)->toBe(0);
     }

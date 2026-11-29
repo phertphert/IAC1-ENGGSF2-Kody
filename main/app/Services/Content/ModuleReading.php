@@ -23,7 +23,7 @@ class ModuleReading
             app(CurrentAccountSession::class)->assert($user, $sessionId);
             Gate::forUser($user)->authorize('viewLearning', LearningCourse::class);
             $module = LearningModule::whereKey($moduleId)->lockForUpdate()->firstOrFail();
-            abort_unless($module->status === 'Published' && ! $module->isWithdrawn(), 404);
+            abort_unless($module->status === 'Published' && ! $module->isUnavailable(), 404);
             abort_unless($module->published_revision_id === $revisionId, 409, 'This article changed. Open its current edition first.');
             app(ContentAccess::class)->assertAccessible($user, 'module', $module, $module->publishedRevision);
             abort_unless(DB::table('content_accesses')->where('user_id', $user->id)->where('kind', 'module')->where('module_id', $moduleId)->exists(), 409, 'Open the article before marking it as read.');
@@ -41,7 +41,7 @@ class ModuleReading
         Gate::forUser($user)->authorize('viewLearning', LearningCourse::class);
         $module = LearningModule::whereKey($moduleId)->lockForUpdate()->firstOrFail();
         $revision = ModuleRevision::where('module_id', $moduleId)->where('review_status', 'Approved')->findOrFail($revisionId);
-        abort_unless($module->status === 'Published' && ! $module->isWithdrawn(), 404);
+        abort_unless($module->status === 'Published' && ! $module->isUnavailable(), 404);
         abort_unless($revision->type === 'Article' && $revision->assessment === null, 409, 'Use this lesson’s assessment to complete it.');
         if (DB::table('module_read_completions')->insertOrIgnore(['user_id' => $user->id, 'module_id' => $moduleId, 'revision_id' => $revisionId, 'completed_at' => now()])) {
             app(Achievements::class)->award($user->id, 'module:'.$moduleId, config('economy.xp.module'));
