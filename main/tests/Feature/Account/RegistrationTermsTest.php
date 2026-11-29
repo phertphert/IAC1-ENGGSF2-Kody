@@ -30,6 +30,17 @@ test('A01 terms are public and registration asks for an unchecked agreement', fu
     expect($checkbox->hasAttribute('checked'))->toBeFalse()->and($checkbox->hasAttribute('required'))->toBeTrue();
 });
 
+test('A01 current and archived policies link to their matching versions', function () {
+    $this->get(route('legal.terms'))->assertOk()->assertSee('KodeBits')->assertSee('reverification')
+        ->assertSee('href="'.route('legal.privacy').'"', false);
+    $this->get(route('legal.privacy'))->assertOk()->assertSee('Private verification documents')
+        ->assertSee('href="'.route('legal.terms').'"', false);
+    $this->get('/terms/2026-11-18')->assertOk()
+        ->assertSee('href="'.url('/privacy/2026-11-18').'"', false);
+    $this->get('/privacy/2026-11-18')->assertOk()
+        ->assertSee('href="'.url('/terms/2026-11-18').'"', false);
+});
+
 test('A01 registration rejects missing rejected and stale terms without partial records', function (array $override) {
     $this->postJson(route('register.store'), registrationData($override))->assertUnprocessable();
     $this->assertDatabaseCount('users', 0);
@@ -37,7 +48,7 @@ test('A01 registration rejects missing rejected and stale terms without partial 
     $this->assertDatabaseCount('jobs', 0);
 })->with([
     [['terms_accepted' => null]], [['terms_accepted' => false]], [['terms_accepted' => 'no']],
-    [['terms_version' => null]], [['terms_version' => '2026-10-18']],
+    [['terms_version' => null]], [['terms_version' => '2026-11-18']],
     [['terms_accepted_at' => '2000-01-01']],
 ]);
 

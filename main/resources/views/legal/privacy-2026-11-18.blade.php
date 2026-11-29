@@ -16,6 +16,6 @@
     <p>Access controls, password hashing and private file access protect account information. We keep data needed to operate your account and handle security, disputes and retained learning or transaction records. Account deletion removes or anonymizes eligible information; some audit, shared-content and financial history remains. Backups are handled separately. We do not promise instant erasure or perfect security.</p>
     <h2>Contact</h2>
     <p>Kody project team, University of Baguio, General Luna Road, Baguio City 2600, Philippines. This is the project's correspondence address and does not imply university endorsement.</p>
-    <p><a href="{{ route('legal.terms') }}">Terms and conditions</a></p>
+    <p><a href="{{ route('legal.terms.2026-11-18') }}">Terms and conditions</a></p>
 </article>
 @endsection

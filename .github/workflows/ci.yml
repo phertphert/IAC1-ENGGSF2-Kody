@@ -141,3 +141,32 @@ jobs:
           path: main/public/build/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Verify the Docker image on pull requests
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        run: bash .github/scripts/verify-container.sh
+
+  publish-container:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test the release image
+        run: bash .github/scripts/verify-container.sh
+      - name: Publish the verified image to GitHub Packages
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$KODY_IMAGE:$GITHUB_SHA"
+          docker tag "$KODY_IMAGE:$GITHUB_SHA" "$KODY_IMAGE:main"
+          docker push "$KODY_IMAGE:main"
+          printf 'Published `%s:%s` and `%s:main`\n' "$KODY_IMAGE" "$GITHUB_SHA" "$KODY_IMAGE" >> "$GITHUB_STEP_SUMMARY"
