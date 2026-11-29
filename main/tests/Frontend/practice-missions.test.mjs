@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { phpFixture } from '../Support/php-fixture.mjs';
 import { runProgram } from '../../resources/js/games/command-garden.js';
 import { evaluateArcade } from '../../resources/js/games/arcade-games.js';
+import { replaceRepairLine } from '../../resources/js/games/repair-console.js';
+import { predictionOptions } from '../../resources/js/games/learning-trace.js';
 import { missionProgress } from '../../resources/js/games/mission.js';
 
 test('all thirty practice tasks are reachable and agree with authoritative replay', () => {
@@ -62,4 +64,32 @@ test('stretch tasks resist shorter-program shortcuts and sorting requires more s
         for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) queue.push([[point[0] + dx, point[1] + dy], length + 1]);
     }
     assert.equal(distance, 8);
+});
+
+for (const [station, { game, input, bugIndex, winning, starterPasses }] of Object.entries(JSON.parse(phpFixture(['tests/Support/practice-repairs.php']).toString()))) {
+    test(`${station} repair starts broken and only bounded one-line fixes are offered`, () => {
+        const { repair } = game;
+        const execute = game.template === 'command-garden' ? runProgram : evaluateArcade;
+        assert.equal(starterPasses, false);
+        assert.equal(execute(game, repair.starter, input).success, false);
+        assert.equal(replaceRepairLine(repair, -1, repair.choices[0]), null);
+        assert.equal(replaceRepairLine(repair, bugIndex, 'arbitrary instruction'), null);
+        const actual = repair.starter.flatMap((original, index) => repair.choices.flatMap(choice => {
+            const candidate = replaceRepairLine(repair, index, choice);
+            if (choice === original) assert.equal(candidate, null);
+            if (!candidate) return [];
+            assert.deepEqual(candidate.filter((line, i) => line !== repair.starter[i]), [choice]);
+            return execute(game, candidate, input).success ? [[index, choice]] : [];
+        }));
+        assert.deepEqual(actual, winning);
+        assert.ok(actual.some(([index]) => index === bugIndex));
+    });
+}
+
+test('Tower state predictions use exactly one real interpreter frame', () => {
+    const game = { template: 'number-machine' };
+    const trace = { initial: { number: 1 }, frames: [{ state: { number: 4 } }, { state: { number: 8 } }] };
+    assert.deepEqual(predictionOptions(game, trace, 0), [{ text: 'value = 1', correct: false }, { text: 'value = 4', correct: true }]);
+    assert.deepEqual(predictionOptions(game, trace, 1), [{ text: 'value = 8', correct: true }, { text: 'value = 4', correct: false }]);
+    assert.deepEqual(predictionOptions(game, trace, 2), []);
 });

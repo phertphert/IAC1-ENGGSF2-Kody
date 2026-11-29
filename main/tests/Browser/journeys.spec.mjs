@@ -304,8 +304,7 @@ test('learner username sign-in lands on the tower and saved wins refresh the del
     await expect(page.locator('[data-progress-level]')).toContainText('1 / 80');
     await expect(page.locator('[data-tower-victory]')).toBeVisible();
     await page.reload();
-    await page.getByText('Menu', { exact: true }).click();
-    await page.getByRole('navigation', { name: 'Game navigation' }).getByRole('link', { name: 'Tower', exact: true }).click();
+    await page.getByRole('link', { name: 'Level map', exact: true }).click();
     await expect(page.locator('[data-tower-stop="1"]')).toHaveClass(/is-cleared/);
     await expect(page.locator('[data-tower-stop="2"]')).not.toHaveClass(/is-locked/);
     const map = page.locator('[data-tower-viewport]');

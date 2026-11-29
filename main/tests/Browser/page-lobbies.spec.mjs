@@ -103,7 +103,7 @@ test('challenge instructions scroll separately on desktop and link to the soluti
 test('arcade lobby quiz cabinet automatically checks choices blanks and matching without mutation requests', async ({ page }) => {
     const writes = []; page.on('request', request => { if (!['GET', 'HEAD'].includes(request.method())) writes.push(request.method()); });
     await page.setViewportSize({ width: 1920, height: 1000 }); await page.goto('/playground?game=quiz-lab');
-    await expect(page.locator('#practice-game option')).toHaveCount(11); await audit(page);
+    await expect(page.locator('.practice-activity-grid a')).toHaveCount(11); await audit(page);
     await page.screenshot({ path: 'storage/app/browser-results/arcade-cabinet-lobby.png', fullPage: true });
     const quiz = page.locator('[data-practice-quiz]');
     await quiz.getByLabel('True', { exact: true }).check(); await quiz.getByRole('button', { name: 'Next question', exact: true }).click(); await quiz.getByLabel('Your short answer').fill(' IF '); await quiz.getByRole('button', { name: 'Next question', exact: true }).click();

@@ -25,13 +25,20 @@ class LearningController extends Controller
         $input = $request->validate([
             'game' => ['sometimes', 'string', Rule::in([...array_keys(config('practice-challenges')), ...array_keys(config('practice-quizzes'))])],
             'level' => ['sometimes', 'string', Rule::in(array_keys($levels))],
+            'mode' => ['sometimes', Rule::in(['repair'])],
+            'floor' => ['sometimes', 'integer', 'min:1', 'max:80'],
         ]);
         $level = $input['level'] ?? 'challenge';
         $selected = $input['game'] ?? 'pixel-studio';
-        $cabinets = app(PracticeChallenges::class)->catalog($level) + config('practice-quizzes');
+        $practice = app(PracticeChallenges::class);
+        $cabinets = $practice->catalog($level) + config('practice-quizzes');
+        $stations = array_keys(config('practice-repairs'));
+        $canRepair = in_array($selected, $stations, true);
+        $repair = $canRepair && ($input['mode'] ?? null) === 'repair';
 
         return response()->view('learning.arcade', ['selected' => $selected, 'level' => $level, 'levels' => $levels,
-            'game' => $cabinets[$selected], 'cabinets' => $cabinets]);
+            'game' => $repair ? $practice->repair($selected) : $cabinets[$selected], 'cabinets' => $cabinets,
+            'repair' => $repair, 'repairStations' => $stations, 'canRepair' => $canRepair, 'floor' => $input['floor'] ?? null]);
     }
 
     public function catalog(BrowseModulesRequest $request): Response

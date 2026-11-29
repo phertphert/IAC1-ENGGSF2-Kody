@@ -57,14 +57,12 @@ test('staff forms and workspace icons stay usable on desktop and mobile', async 
     await page.goto('/playground?game=number-machine');
     const focused = page.locator('[data-focus-surface="game"]');
     await expect(focused).toBeVisible();
-    await focused.getByText('Menu', { exact: true }).click();
-    const navigation = focused.getByRole('navigation', { name: 'Game navigation' });
-    await expect(navigation.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('href', /\/dashboard$/);
-    await expect(navigation.getByRole('link', { name: 'Tower', exact: true })).toHaveCount(0);
-    await page.screenshot({ path: `${evidence}/staff-focused-menu-320.png` });
+    await expect(focused.getByRole('navigation', { name: 'Game navigation' })).toHaveCount(0);
+    await expect(page.locator('.app-header-shell')).toBeInViewport();
+    await page.screenshot({ path: `${evidence}/staff-focused-320.png` });
 });
 
-test('focus workspace is the live interface with menu, learning context, and direct settings @cross-browser', async ({ page }) => {
+test('focus play fits inside the site shell with stable learning tools and settings @cross-browser', async ({ page }) => {
     for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto('/playground?game=number-machine');
@@ -72,18 +70,28 @@ test('focus workspace is the live interface with menu, learning context, and dir
         await expect(surface).toBeVisible();
         await expect(page.locator('.focus-game-shell')).toHaveCount(0);
         // Settings (activity switcher & difficulty) stay directly reachable without exiting focus.
-        await expect(page.getByRole('navigation', { name: 'Practice difficulty' })).toBeVisible();
+        await expect(page.getByRole('navigation', { name: 'Practice difficulty' })).toBeHidden();
         await expect(page.getByText('Change activity', { exact: true })).toBeVisible();
-        await surface.getByRole('button', { name: 'Learn', exact: true }).click();
+        await expect(page.locator('.app-header-shell')).toBeInViewport();
+        const run = surface.getByRole('button', { name: 'Run', exact: true });
+        await expect(run).toBeInViewport({ ratio: 1 });
+        const before = await run.boundingBox();
+        const learn = surface.getByRole('button', { name: 'Learn', exact: true });
+        await learn.press('Enter');
         await expect(surface.getByRole('region', { name: 'Activity explanation' })).toBeVisible();
         await expect(surface.getByRole('link', { name: 'Related modules' })).toHaveAttribute('href', /template=number-machine/);
-        await surface.getByText('Menu', { exact: true }).click();
-        await expect(surface.getByRole('navigation', { name: 'Game navigation' })).toBeVisible();
-        await expect(surface.getByRole('link', { name: 'Modules', exact: true })).toHaveAttribute('href', /\/learn$/);
-        const theme = await page.locator('html').getAttribute('data-theme');
-        await surface.getByRole('navigation', { name: 'Game navigation' }).getByRole('button', { name: /^(Dark|Light) mode$/ }).click();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
-        await surface.getByText('Menu', { exact: true }).click();
+        await expect(surface.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+        await surface.getByText('Show a hint', { exact: true }).click();
+        expect(Math.abs((await run.boundingBox()).y - before.y)).toBeLessThan(2);
+        await surface.getByText('Show a hint', { exact: true }).press('Escape');
+        await expect(learn).toBeFocused();
+        await expect(learn).toHaveAttribute('aria-expanded', 'false');
+        const change = page.getByText('Change activity', { exact: true });
+        await change.click();
+        await expect(page.getByRole('navigation', { name: 'Practice activities' })).toBeVisible();
+        await expect(page.getByRole('navigation', { name: 'Practice difficulty' })).toBeVisible();
+        expect(Math.abs((await run.boundingBox()).y - before.y)).toBeLessThan(2);
+        await change.click();
         await audit(page);
         await page.screenshot({ path: `${evidence}/focus-${width}.png` });
     }

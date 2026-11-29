@@ -20,6 +20,9 @@
             <strong>Win condition</strong>
             <p>{{ $briefing['success'] }}</p>
         </div>
+        @if(!empty($game['hint']))
+            <details class="concept-section play-hint"><summary>Show a hint</summary><p>{{ $game['hint'] }}</p></details>
+        @endif
         <a class="quiet-link" href="{{ route('learning.catalog', ['template' => $game['template']]) }}">Related modules</a>
     </div>
 </details>

@@ -28,6 +28,36 @@ class PracticeChallenges
         return $game;
     }
 
+    public function repair(string $template): array
+    {
+        [$index, $bug, $choices] = config('practice-repairs.'.$template);
+        $reference = config('practice-challenges.'.$template.'.stretch.reference');
+        $program = $reference['program'];
+        $program[$index] = $bug;
+        $game = $this->instance($template, 'stretch');
+        $game['assessment']['check'] = config('practice-repair-checks.'.$template);
+        $game['repair'] = [
+            'starter' => $program,
+            'choices' => $choices,
+            'repeat' => $reference['repeat'] ?? false,
+            'conditional' => $reference['conditional'] ?? false,
+        ];
+
+        return $game;
+    }
+
+    public function repairStation(array $game): ?string
+    {
+        $station = match ($game['template']) {
+            'command-garden' => match ($game['mode'] ?? null) {
+                'sequence' => 'sequences', 'loop' => 'loops', 'conditional' => 'conditions', default => null,
+            },
+            default => $game['template'],
+        };
+
+        return $station !== null && array_key_exists($station, config('practice-repairs')) ? $station : null;
+    }
+
     public function catalog(string $level): array
     {
         $games = [];

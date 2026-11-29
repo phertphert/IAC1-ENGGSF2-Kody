@@ -51,7 +51,7 @@ test('the arcade has one editable pseudocode list and a stable Run position @cro
     await expect(game.locator('[data-concept-check]')).toBeHidden();
     await expect(game.locator('[data-arcade-output]')).toContainText('Program changed');
     await expect(game.locator('[data-execution-label]')).toHaveText('Preview');
-    await game.getByText('Step through program', { exact: true }).click();
+    await game.getByText('Step through', { exact: true }).click();
     await game.getByRole('button', { name: 'Step', exact: true }).click();
     await expect(source.locator('[aria-current=step]')).toHaveCount(1);
     await expect(game.locator('[data-execution-label]')).toHaveText('Preview step 1');
@@ -107,9 +107,7 @@ test('every arcade scene remains readable on desktop, mobile and dark theme', as
             await page.screenshot({path: `${evidence}/after-${template}-${width}.png`, fullPage: true});
         }
     }
-    await page.getByText('Menu', { exact: true }).click();
-    await page.getByRole('navigation', { name: 'Game navigation' }).getByRole('button', { name: 'Dark mode', exact: true }).click();
-    await page.getByText('Menu', { exact: true }).click();
+    await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
     await audit(page);
     await page.screenshot({path: `${evidence}/after-stack-dark.png`, fullPage: true});
 });
@@ -118,9 +116,9 @@ test('every arcade scene remains readable on desktop, mobile and dark theme', as
 test('practice activity switching works directly without exiting focus', async ({ page }) => {
     await page.goto('/playground?game=number-machine');
     await expect(page.locator('[data-focus-surface="game"]')).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Choose a concept' })).toBeHidden();
+    const switcher = page.getByRole('navigation', { name: 'Practice activities' });
+    await expect(switcher).toBeHidden();
     await page.getByText('Change activity', { exact: true }).click();
-    await page.getByRole('combobox', { name: 'Choose a concept' }).selectOption('memory-trail');
-    await page.getByRole('button', { name: 'Open activity', exact: true }).click();
+    await switcher.locator('a[href*="game=memory-trail"]').click();
     await expect(page.locator('[data-arcade-game]')).toHaveAttribute('data-arcade-game', /memory-trail/);
 });
