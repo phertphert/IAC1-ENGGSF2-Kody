@@ -21,7 +21,7 @@ docker pull ghcr.io/<owner>/<repo>:main
 docker pull ghcr.io/<owner>/<repo>:<full-commit-sha>
 ```
 
-Use the digest from the publish logs (`ghcr.io/<owner>/<repo>@sha256:<digest>`) to pin a release or rollback. Publication does not deploy to Render, migrate a database or connect to Supabase. Review the web runtime, worker and scheduler layout, health checks, persistent private storage, secrets and migration procedure separately during staging.
+Use the digest from the publish logs (`ghcr.io/<owner>/<repo>@sha256:<digest>`) to pin a release or rollback. Publication does not deploy to Render, migrate a database or connect to Supabase. Review the web runtime, worker and scheduler layout, health checks, persistent private storage, secrets and migration procedure separately during rollout using the [Render and Supabase runbook](render-supabase.md).
 
 ## Start or reset the local Docker demo
 

@@ -36,7 +36,22 @@ with os.fdopen(os.open(os.environ['KODY_DEMO_ACCOUNTS_PATH'], os.O_WRONLY | os.O
 PY
 "${demo[@]}" up --no-build -d app
 "${demo[@]}" exec -T app test ! -e /run/secrets/kody_demo_accounts
-curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:8010/up
+base_url=http://localhost:8010
+if ! curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused --retry-all-errors --max-time 5 "$base_url/up"; then
+    "${demo[@]}" logs --no-color app
+    exit 1
+fi
+curl --fail --silent --show-error "$base_url/ready"
+curl --fail --silent --show-error "$base_url/login" > /dev/null
+asset=$("${demo[@]}" exec -T app php -r '$manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR); echo $manifest[array_key_first($manifest)]["file"];')
+curl --fail --silent --show-error "$base_url/build/$asset" > /dev/null
+for path in /.htaccess /composer.json /storage/logs/laravel.log; do
+    status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$base_url$path")
+    case "$status" in
+        403|404) ;;
+        *) echo "Unexpected HTTP $status for private path $path" >&2; exit 1 ;;
+    esac
+done
 "${demo[@]}" run --rm --no-deps seed
 sql() {
     "${demo[@]}" exec -T db psql -X -U kody_demo -d kody_demo -At -v ON_ERROR_STOP=1 -c "$1"
