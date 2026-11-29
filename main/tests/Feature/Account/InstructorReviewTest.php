@@ -6,7 +6,9 @@ use App\Enums\Role;
 use App\Jobs\Account\SendCreatorDecision;
 use App\Mail\Account\CreatorDecision;
 use App\Models\InstructorApplication;
+use App\Models\LearningModule;
 use App\Models\User;
+use App\Services\Administration\ContentModeration;
 use App\Services\Content\ModulePublishing;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -201,15 +203,39 @@ test('A10 privileged routes require authentication CSRF and independent throttle
     $this->post(route('instructor-reviews.review', $application), instructorDecision())->assertStatus(419);
 });
 
+function signInForInstructorRenewal(TestCase $test, User $user): void
+{
+    if (auth()->check()) {
+        $test->post(route('logout'))->assertRedirect(route('login'));
+    }
+    $user->forceFill(['active_session_hash' => null, 'active_session_expires_at' => null])->save();
+    $test->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route($user->account_role === Role::Learner ? 'home' : 'dashboard'));
+    $test->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+}
+
+function publishedRenewalLesson(User $instructor, User $moderator, string $title): LearningModule
+{
+    $publisher = app(ModulePublishing::class);
+    $module = $publisher->save($instructor, 'renewal-test', [
+        'record_version' => 1, 'title' => $title, 'description' => 'Teach a robot to find its picnic.',
+        'content' => 'Instructions run in order.', 'type' => 'Article', 'assessment_kind' => 'none',
+    ]);
+    $publisher->submit($instructor, 'renewal-test', $module, 1);
+    $publisher->review($moderator, 'renewal-test', $module->fresh(), 2, 'Approved', null);
+
+    return $module->fresh();
+}
+
 test('scheduled instructor renewal hides published lessons at the deadline and restores only unmoderated work', function () {
     $this->freezeTime();
-    $module = moduleFixture(true);
-    $instructor = User::findOrFail($module->created_by);
-    $other = app(ModulePublishing::class)->save($instructor, 'module-test-session', moduleData(['title' => 'Withdrawn robot lesson']));
-    $publisher = app(ModulePublishing::class);
-    $publisher->submit($instructor, 'module-test-session', $other, 1);
-    $publisher->review(moduleAccount(Role::Moderator), 'module-test-session', $other->fresh(), 2, 'Approved', null);
-    staffWithdraw('module', $other);
+    $session = ['active_session_hash' => hash('sha256', 'renewal-test'), 'active_session_expires_at' => now()->addHour()];
+    $instructor = User::factory()->create(['account_role' => Role::Instructor, ...$session]);
+    $moderator = User::factory()->create(['account_role' => Role::Moderator, ...$session]);
+    $module = publishedRenewalLesson($instructor, $moderator, 'Robot picnic');
+    $other = publishedRenewalLesson($instructor, $moderator, 'Withdrawn robot lesson');
+    app(ContentModeration::class)->change($moderator, 'renewal-test', 'module', $other->id, [
+        'action' => 'Withdrawn', 'record_version' => $other->record_version, 'confirmed' => true, 'flagged' => true,
+    ]);
     $application = pendingInstructor($instructor);
     $application->forceFill(['verification_status' => 'Approved'])->save();
     $reviewer = signInReviewer($this);
@@ -221,7 +247,7 @@ test('scheduled instructor renewal hides published lessons at the deadline and r
     expect($module->fresh()->isUnavailable())->toBeFalse();
     $this->get(route('learning.catalog', ['q' => 'Robot picnic']))->assertOk()->assertSee('Robot picnic');
 
-    moduleSignIn($this, $instructor);
+    signInForInstructorRenewal($this, $instructor);
     $this->get(route('instructor-application.create'))->assertOk()->assertSee('Update your teaching credentials');
     $submit = fn (int $version) => $this->post(route('instructor-application.store'), ['record_version' => $version, 'institution_name' => 'Updated Institute', 'specialization' => 'Programming',
         'confirmed' => '1', 'credential_document' => UploadedFile::fake()->createWithContent('renewal.pdf', "%PDF-1.4\nRenewal proof\n%%EOF")]);
@@ -229,16 +255,16 @@ test('scheduled instructor renewal hides published lessons at the deadline and r
     $this->post(route('logout'))->assertRedirect(route('login'));
     $this->travelTo($future);
     expect($module->fresh()->isUnavailable())->toBeTrue()->and($module->fresh()->isWithdrawn())->toBeFalse();
-    moduleSignIn($this, User::factory()->create());
+    signInForInstructorRenewal($this, User::factory()->create());
     $this->get(route('learning.catalog', ['q' => 'Robot picnic']))->assertOk()->assertDontSee('Teach a robot to find its picnic.');
     $this->get(route('modules.show', $module))->assertNotFound();
 
-    moduleSignIn($this, $reviewer);
+    signInForInstructorRenewal($this, $reviewer);
     $this->postJson(route('instructor-reviews.review', $application), instructorDecision(['record_version' => 2, 'decision' => 'Rejected', 'verification_notes' => 'Send the current proof.']))->assertOk();
     expect($module->fresh()->isUnavailable())->toBeTrue();
-    moduleSignIn($this, $instructor);
+    signInForInstructorRenewal($this, $instructor);
     $submit(3)->assertRedirect()->assertSessionHasNoErrors();
-    moduleSignIn($this, $reviewer);
+    signInForInstructorRenewal($this, $reviewer);
     $this->postJson(route('instructor-reviews.review', $application), instructorDecision(['record_version' => 4]))->assertOk();
     expect($module->fresh()->isUnavailable())->toBeFalse()->and($other->fresh()->isUnavailable())->toBeTrue();
     expect($instructor->fresh()->account_role)->toBe(Role::Instructor)->and($instructor->fresh()->instructor_review_due_at)->toBeNull();
@@ -252,9 +278,9 @@ test('staff can require immediate reverification and learners cannot schedule it
     $application = pendingInstructor($instructor);
     $application->forceFill(['verification_status' => 'Approved'])->save();
     $payload = ['record_version' => 1, 'timing' => 'now', 'confirmed' => '1'];
-    moduleSignIn($this, User::factory()->create());
+    signInForInstructorRenewal($this, User::factory()->create());
     $this->postJson(route('instructor-reviews.schedule', $application), $payload)->assertForbidden();
-    moduleSignIn($this, User::factory()->create(['account_role' => Role::Moderator]));
+    signInForInstructorRenewal($this, User::factory()->create(['account_role' => Role::Moderator]));
     $this->post(route('instructor-reviews.schedule', $application), $payload)->assertRedirect()->assertSessionHasNoErrors();
     expect($instructor->fresh()->instructorReviewIsDue())->toBeTrue();
 });
