@@ -23,6 +23,11 @@ export KODY_DEMO_APP_KEY="base64:$(openssl rand -base64 32)"
 export KODY_DEMO_DB_PASSWORD="$(openssl rand -hex 24)"
 demo=(docker compose -p kody-ci-demo -f main/compose.demo.yaml)
 cleanup() {
+    local status=$?
+    if (( status != 0 )); then
+        "${demo[@]}" ps --all || true
+        "${demo[@]}" logs --no-color app seed || true
+    fi
     "${demo[@]}" down --volumes --remove-orphans || true
     rm -f -- "$KODY_DEMO_ACCOUNTS_PATH"
     rmdir -- "$demo_tmp"
@@ -37,10 +42,7 @@ PY
 "${demo[@]}" up --no-build -d app
 "${demo[@]}" exec -T app test ! -e /run/secrets/kody_demo_accounts
 base_url=http://localhost:8010
-if ! curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused --retry-all-errors --max-time 5 "$base_url/up"; then
-    "${demo[@]}" logs --no-color app
-    exit 1
-fi
+curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused --retry-all-errors --max-time 5 "$base_url/up"
 curl --fail --silent --show-error "$base_url/ready"
 curl --fail --silent --show-error "$base_url/login" > /dev/null
 asset=$("${demo[@]}" exec -T app php -r '$manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR); echo $manifest[array_key_first($manifest)]["file"];')

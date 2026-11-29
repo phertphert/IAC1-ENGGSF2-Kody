@@ -52,6 +52,7 @@ COPY docker/kody-apache.conf /etc/apache2/sites-available/000-default.conf
 RUN printf '%s\n' 'Listen ${PORT}' > /etc/apache2/ports.conf
 
 ENV PORT=8000
+RUN apache2ctl configtest
 EXPOSE 8000
 
 CMD ["apache2-foreground"]
