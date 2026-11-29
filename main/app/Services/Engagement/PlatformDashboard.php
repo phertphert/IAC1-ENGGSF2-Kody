@@ -21,7 +21,9 @@ class PlatformDashboard
         $activity = collect();
         $quests = collect();
         if ($user->account_role === Role::Learner && $gate->allows('viewLearning', LearningCourse::class)) {
-            $courses = CourseEnrollment::where('user_id', $user->id)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('content_entitlements')->whereColumn('content_id', 'course_enrollments.course_id')->whereColumn('user_id', 'course_enrollments.user_id')->where('content_type', 'course')->whereNotNull('revoked_at'))->with('course.creator:id,instructor_review_due_at', 'revision')
+            $courses = CourseEnrollment::where('user_id', $user->id)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('content_entitlements')->whereColumn('content_id', 'course_enrollments.course_id')->whereColumn('user_id', 'course_enrollments.user_id')->where('content_type', 'course')->whereNotNull('revoked_at'))
+                ->whereHas('course', fn ($course) => LearningCourse::excludeInstructorReviewHolds($course->getQuery(), 'learning_courses'))
+                ->with('course', 'revision')
                 ->select('course_enrollments.*')
                 ->selectSub(DB::table('course_revision_modules')->selectRaw('count(*)')
                     ->whereColumn('course_revision_id', 'course_enrollments.course_revision_id'), 'total_lessons')

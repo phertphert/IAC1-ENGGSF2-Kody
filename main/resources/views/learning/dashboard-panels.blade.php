@@ -8,7 +8,7 @@
         <ul class="compact-activity">
             @forelse($dashboard['courses']->take(3) as $enrollment)
                 <li>
-                    @if(in_array($enrollment->course->status, ['Published', 'Archived'], true) && !$enrollment->course->isUnavailable())
+                    @if(in_array($enrollment->course->status, ['Published', 'Archived'], true) && !$enrollment->course->isWithdrawn())
                         <a href="{{ route('course-learning.show', $enrollment->course_id) }}">{{ $enrollment->revision->title }}</a>
                         <span>{{ $enrollment->completed_lessons }} / {{ $enrollment->total_lessons }} modules</span>
                     @else
