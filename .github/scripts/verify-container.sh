@@ -14,4 +14,35 @@ DOCKER_BUILDKIT=1 docker build --pull \
 docker run --rm --network none "$tag" php artisan route:list --path=up
 docker run --rm --network none "$tag" php artisan view:cache
 docker run --rm --network none "$tag" test -s public/build/manifest.json
+# The demo uses this exact image and disposable volumes. The account manifest is
+# generated outside the build context and mounted only into the setup container.
+demo_tmp=$(mktemp -d)
+export KODY_DEMO_ACCOUNTS_PATH="$demo_tmp/accounts.json"
+export KODY_DEMO_IMAGE="$tag"
+export KODY_DEMO_APP_KEY="base64:$(openssl rand -base64 32)"
+export KODY_DEMO_DB_PASSWORD="$(openssl rand -hex 24)"
+demo=(docker compose -p kody-ci-demo -f main/compose.demo.yaml)
+cleanup() {
+    "${demo[@]}" down --volumes --remove-orphans || true
+    rm -f -- "$KODY_DEMO_ACCOUNTS_PATH"
+    rmdir -- "$demo_tmp"
+}
+trap cleanup EXIT
+python3 - <<'PY'
+import json, os, secrets
+slots = ['learner1', 'learner2', 'learner3', 'contributor', 'instructor', 'moderator', 'administrator']
+with os.fdopen(os.open(os.environ['KODY_DEMO_ACCOUNTS_PATH'], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as f:
+    json.dump({slot: {'email': f'{slot}@example.test', 'password': secrets.token_urlsafe(24)} for slot in slots}, f)
+PY
+"${demo[@]}" up --no-build -d app
+"${demo[@]}" exec -T app test ! -e /run/secrets/kody_demo_accounts
+curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:8010/up
+"${demo[@]}" run --rm --no-deps seed
+sql() {
+    "${demo[@]}" exec -T db psql -X -U kody_demo -d kody_demo -At -v ON_ERROR_STOP=1 -c "$1"
+}
+test "$(sql "SELECT string_agg(account_role || ':' || n, ',' ORDER BY account_role) FROM (SELECT account_role, count(*) AS n FROM users GROUP BY account_role) AS roles")" = 'Admin:1,Contributor:1,Instructor:1,Learner:3,Moderator:1'
+test "$(sql 'SELECT count(*) FROM tower_levels')" = 80
+test "$(sql "SELECT count(*) FROM learning_courses WHERE status = 'Published'")" = 3
+test "$(sql "SELECT count(*) FROM learning_modules WHERE status = 'Published'")" = 14
 echo "KODY_IMAGE=$image" >> "$GITHUB_ENV"

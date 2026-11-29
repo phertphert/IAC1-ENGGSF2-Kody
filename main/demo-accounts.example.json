@@ -1,0 +1,9 @@
+{
+  "learner1": {"email": "learner1@kody.example.test", "password": ""},
+  "learner2": {"email": "learner2@kody.example.test", "password": ""},
+  "learner3": {"email": "learner3@kody.example.test", "password": ""},
+  "contributor": {"email": "contributor@kody.example.test", "password": ""},
+  "instructor": {"email": "instructor@kody.example.test", "password": ""},
+  "moderator": {"email": "moderator@kody.example.test", "password": ""},
+  "administrator": {"email": "administrator@kody.example.test", "password": ""}
+}

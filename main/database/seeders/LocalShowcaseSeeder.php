@@ -29,14 +29,21 @@ class LocalShowcaseSeeder extends Seeder
             || ! in_array($connection->getConfig('host'), ['127.0.0.1', 'localhost', '::1'], true)) {
             throw new RuntimeException('Showcase fixtures require local/testing and loopback PostgreSQL.');
         }
+        $this->publish('instructor@kody.local', 'moderator@kody.local', 'contributor@kody.local', 'admin2@kody.local');
+        $this->command?->info('Local showcase ready. Existing fixture content, accounts, sessions and learning history were preserved.');
+    }
+
+    protected function publish(string $instructor, string $moderator, ?string $contributor = null, ?string $admin = null): void
+    {
         $uploaded = [];
         try {
-            DB::transaction(function () use (&$uploaded): void {
+            DB::transaction(function () use (&$uploaded, $instructor, $moderator, $contributor, $admin): void {
                 DB::select("SELECT pg_advisory_xact_lock(hashtext('kody_local_showcase_seed'))");
-                $users = User::whereIn('email', ['instructor@kody.local', 'contributor@kody.local', 'moderator@kody.local', 'admin2@kody.local'])
-                    ->orderBy('id')->lockForUpdate()->get()->keyBy('email');
-                $roles = ['instructor@kody.local' => Role::Instructor, 'contributor@kody.local' => Role::Contributor,
-                    'moderator@kody.local' => Role::Moderator, 'admin2@kody.local' => Role::Administrator];
+                $roles = [$instructor => Role::Instructor, $moderator => Role::Moderator];
+                if ($contributor !== null && $admin !== null) {
+                    $roles += [$contributor => Role::Contributor, $admin => Role::Administrator];
+                }
+                $users = User::whereIn('email', array_keys($roles))->orderBy('id')->lockForUpdate()->get()->keyBy('email');
                 $original = [];
                 $session = (string) Str::uuid();
                 foreach ($roles as $email => $role) {
@@ -48,8 +55,8 @@ class LocalShowcaseSeeder extends Seeder
                     $original[$user->id] = $user->only(['active_session_hash', 'active_session_expires_at']);
                     DB::table('users')->where('id', $user->id)->update(['active_session_hash' => hash('sha256', $session), 'active_session_expires_at' => now()->addHour()]);
                 }
-                $author = $users['instructor@kody.local'];
-                $reviewer = $users['moderator@kody.local'];
+                $author = $users[$instructor];
+                $reviewer = $users[$moderator];
                 $modules = app(ModulePublishing::class);
                 $courses = app(CoursePublishing::class);
                 foreach (config('curriculum') as $slug => $plan) {
@@ -59,7 +66,7 @@ class LocalShowcaseSeeder extends Seeder
                         $id = $this->existing($key);
                         if ($id === null) {
                             $fields = app(CreatorExamples::class)->fields($example);
-                            if (($fields['assessment_kind'] ?? '') === 'none') {
+                            if ($admin !== null && ($fields['assessment_kind'] ?? '') === 'none') {
                                 $fields['attachments'] = array_map(fn ($extension) => new UploadedFile(database_path('fixtures/lesson-resources/programming-foundations.'.$extension), 'programming-foundations.'.$extension, null, null, true), ['pdf', 'docx', 'pptx']);
                                 $fields['video_url'] = 'https://www.youtube.com/watch?v=JP7ITIXGpHk';
                                 $fields['content'] .= "\n\nOptional further learning: CS50P Lecture 0, Functions and Variables, by David J. Malan / Harvard CS50 (2022). The embedded video is hosted by CS50. These Kody notes and exercises are original; no third-party course files are redistributed.";
@@ -82,24 +89,26 @@ class LocalShowcaseSeeder extends Seeder
                         $this->mark('course:'.$slug, 'learning_course', $course->id);
                     }
                 }
-                $challenges = app(ChallengePublishing::class);
-                foreach (config('challenge-examples') as $slug => $example) {
-                    foreach (['python', 'java', 'cpp'] as $language) {
-                        $key = 'challenge:'.$slug.':'.$language;
-                        if ($this->existing($key) !== null) {
-                            continue;
+                if ($contributor !== null && $admin !== null) {
+                    $challenges = app(ChallengePublishing::class);
+                    foreach (config('challenge-examples') as $slug => $example) {
+                        foreach (['python', 'java', 'cpp'] as $language) {
+                            $key = 'challenge:'.$slug.':'.$language;
+                            if ($this->existing($key) !== null) {
+                                continue;
+                            }
+                            $challenge = $challenges->save($users[$contributor], $session, array_replace($example,
+                                ['title' => $example['title'].' · '.strtoupper($language), 'language' => $language, 'difficulty' => 'Easy', 'cpu_time_ms' => 1000, 'memory_kib' => 262144]));
+                            $challenges->submit($users[$contributor], $session, $challenge, 1);
+                            $challenges->review($reviewer, $session, $challenge->fresh(), 2, 'Approved', 'Local showcase reviewed fixture.');
+                            $this->mark($key, 'coding_challenge', $challenge->id);
                         }
-                        $challenge = $challenges->save($users['contributor@kody.local'], $session, array_replace($example,
-                            ['title' => $example['title'].' · '.strtoupper($language), 'language' => $language, 'difficulty' => 'Easy', 'cpu_time_ms' => 1000, 'memory_kib' => 262144]));
-                        $challenges->submit($users['contributor@kody.local'], $session, $challenge, 1);
-                        $challenges->review($reviewer, $session, $challenge->fresh(), 2, 'Approved', 'Local showcase reviewed fixture.');
-                        $this->mark($key, 'coding_challenge', $challenge->id);
                     }
-                }
-                foreach (config('showcase-help') as $key => $entry) {
-                    if ($this->existing('faq:'.$key) === null) {
-                        $faq = app(FaqManagement::class)->save($users['admin2@kody.local'], $session, $entry + ['record_version' => 1]);
-                        $this->mark('faq:'.$key, 'faq_entry', $faq->id);
+                    foreach (config('showcase-help') as $key => $entry) {
+                        if ($this->existing('faq:'.$key) === null) {
+                            $faq = app(FaqManagement::class)->save($users[$admin], $session, $entry + ['record_version' => 1]);
+                            $this->mark('faq:'.$key, 'faq_entry', $faq->id);
+                        }
                     }
                 }
                 foreach ($original as $id => $fields) {
@@ -115,7 +124,6 @@ class LocalShowcaseSeeder extends Seeder
             }
             throw $exception;
         }
-        $this->command?->info('Local showcase ready. Existing fixture content, accounts, sessions and learning history were preserved.');
     }
 
     private function existing(string $key): ?int

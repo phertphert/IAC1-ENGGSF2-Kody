@@ -34,3 +34,6 @@ AGENTS.md
 CLAUDE.md
 docs
 ops
+
+# Runtime demo credentials are never copied into either build stage.
+demo-accounts*.json
