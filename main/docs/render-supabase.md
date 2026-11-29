@@ -1,105 +1,77 @@
-# Deploy Kody on Render and Supabase
+# Deploy Kody on Render and Supabase (`kody.games`)
 
-One live Kody deployment: Render runs the web service and Laravel worker processes;
-Supabase hosts the PostgreSQL database. Laravel still owns accounts and authentication.
+One live Kody deployment: Render runs the web service and Laravel background delivery;
+Supabase hosts the PostgreSQL database; Name.com manages `kody.games` DNS; Mailgun sends
+transactional emails from `support@kody.games`. Laravel still owns accounts and authentication.
 The local presentation Compose project is separate and is never run on Render.
 
-## Prepare the database
+## 1. Prepare Supabase PostgreSQL
 
-1. Create a dedicated Supabase project. Choose a region near the Render services
-   (Singapore when available on both). Disable the Supabase Data API for this
-   Laravel-only project **before** migrating. Keep PostgreSQL SSL enforcement on.
-2. In **Connect**, copy the **Session pooler** fields (port `5432`). Use the
-   username exactly as shown, including the project suffix. Do not use the
-   transaction pooler on port `6543` for this setup. Enter the database password
-   directly in Render; no Supabase Auth key or service-role API key is needed.
-3. Use `DB_SSLMODE=verify-full` and `DB_SSLROOTCERT` pointing to the Supabase CA
-   saved as a Render Secret File. Verify TLS from the deployed environment.
-   Keep the project and database dedicated to Kody. Review least-privilege
-   runtime access and verify migration/backup/restore before inviting people.
+1. Create a dedicated Supabase project in **Singapore (`ap-southeast-1`)** to match Render Singapore.
+2. Disable the Supabase Data API for this Laravel-only project **before** migrating. Keep PostgreSQL SSL enforcement enabled.
+3. In **Connect → Session pooler** (port `5432`), copy:
+   - `DB_HOST` (e.g. `aws-0-ap-southeast-1.pooler.supabase.com`)
+   - `DB_PORT=5432`
+   - `DB_DATABASE=postgres`
+   - `DB_USERNAME` (exact string including project ref, e.g. `postgres.<project-ref>`)
+   - `DB_PASSWORD` (enter privately in Render)
+   Do not use the transaction pooler on port `6543`, and do not set `DB_URL`.
+4. Download the **Supabase SSL Root CA certificate** from **Project Settings → Database → SSL Configuration** and save it as a Render **Secret File** mounted at `/etc/secrets/supabase-ca.crt` with `DB_SSLMODE=verify-full`.
 
-See the official [Laravel connection guide](https://supabase.com/docs/guides/getting-started/quickstarts/laravel)
-and [SSL setup](https://supabase.com/docs/guides/platform/ssl-enforcement).
+## 2. Deploy on Render (Free Web Service Blueprint or Paid Multi-Service)
 
-## Create Render services
+### Option A — Render Free Web Service (Quick Pilot via `render.yaml`)
 
-Use **Existing Image** and pin `ghcr.io/phertphert/iac1-enggsf2-kody@sha256:<verified-digest>`.
-Use the same digest for all processes and review the registry package access if
-it is private. Image publication by GitHub Actions does not trigger a Render
-rollout; update the digest on Render after verifying a release.
+This repository includes a root [`render.yaml`](../../render.yaml) Blueprint pre-configured for `kody.games`:
+- **Runtime:** Docker (`main/Dockerfile`, `PORT` auto-injected, health check `/ready`)
+- **Mail transport:** `mailgun-api` (HTTPS port `443` — avoids Render Free's outbound SMTP port `587` block)
+- **Migrations & background queue:** `KODY_AUTO_MIGRATE=true` runs idempotent `migrate --force` and `TowerLevelSeeder` on container boot; `KODY_EMBEDDED_WORKER=true` runs the database queue consumer (`payments,notifications,default`) and minute scheduler inside the web container.
+- **HTTPS:** `APP_FORCE_HTTPS=true` ensures generated URLs, verification links, and sandboxed Office preview bundles always use `https://kody.games`.
+- **Storage note:** Render Free uses ephemeral container storage (`local` disk). Private uploaded files (profile pictures, credentials, lesson attachments) work during a live container lifecycle but reset on redeploy until a private S3-compatible bucket is attached.
+
+### Option B — Paid Multi-Service Production Layout
+
+For sustained traffic or persistent queues without Free-tier spin-down, leave `KODY_AUTO_MIGRATE=false` and `KODY_EMBEDDED_WORKER=false`, pin `ghcr.io/phertphert/iac1-enggsf2-kody@sha256:<verified-digest>`, and run separate Render services:
 
 | Service | Command | Notes |
 | --- | --- | --- |
-| Web service | Image default (Apache) | `PORT=8000` or use Render's injected port. Health check path `/ready`. |
+| Web service | Image default (`kody-entrypoint`) | Health check path `/ready`; pre-deploy `php artisan migrate --force`. |
 | General worker | `php artisan queue:work database --queue=payments,notifications,default --sleep=3 --tries=3 --timeout=60` | Run continuously. |
-| Evaluation worker | `php artisan queue:work database --queue=code-execution --sleep=3 --tries=3 --timeout=60` | Provision and verify before enabling Judge0. |
-| Scheduler | `php artisan schedule:run` | A single Render cron job, `* * * * *` in UTC. |
+| Evaluation worker | `php artisan queue:work database --queue=code-execution --sleep=3 --tries=3 --timeout=60` | Provision before enabling Judge0. |
+| Scheduler | `php artisan schedule:run` | Single Render cron job, `* * * * *` UTC. |
 
-Use `php artisan migrate --force` as the web service's pre-deploy
-command, and run it from **one** service only. After the initial migration,
-run `php artisan db:seed --class=TowerLevelSeeder --force` separately to install
-baseline curriculum. Never run `migrate:fresh`, `DockerDemoSeeder`, or an
-unqualified `db:seed` for the live database. Seed no accounts. Approve and
-verify first-administrator provisioning and recovery before public signups.
+## 3. Configure Mailgun (`support@kody.games`) & Name.com DNS (`kody.games`)
 
-Render supports pre-deploy commands on paid web services. Budget for background
-workers and cron separately. Do not assume a free web service can replace the
-live setup; its filesystem is ephemeral and it blocks SMTP port 587.
-See Render's [image deployment](https://render.com/docs/deploying-an-image),
-[deploy commands](https://render.com/docs/deploys) and [free plan limits](https://render.com/docs/free).
+1. **Mailgun (`Sending → Domains → kody.games`):**
+   - Confirm SPF, DKIM (`<selector>._domainkey.kody.games`), and DMARC (`_dmarc.kody.games`) are all **Verified**.
+   - Keep **MX records on Titan Email (`mx1.titan.email`, `mx2.titan.email`)** so inbound mail to `support@kody.games` continues reaching your inbox.
+   - Under **Sending → Domain Settings → Tracking**, turn **Click Tracking OFF** so Mailgun never rewrites Kody's fragment-based verification or recovery links.
+   - Generate a **Domain Sending API Key** (Mailgun → **Sending → Domain Settings → Sending API Keys**) and save it in Render as `MAILGUN_API_KEY` (with `MAILGUN_DOMAIN=kody.games`, `MAILGUN_ENDPOINT=api.mailgun.net` for US or `api.eu.mailgun.net` for EU).
+2. **Name.com DNS (`kody.games`):**
+   - In Render Web Service → **Settings → Custom Domains**, add `kody.games` and `www.kody.games`.
+   - Add the exact **A / ALIAS** record for `@` (`kody.games`) and **CNAME** record for `www` shown by Render in Name.com's **Manage DNS Records** panel.
+   - Keep `APP_ALLOWED_HOSTS=kody.games,www.kody.games,<your-service>.onrender.com`.
 
-## Shared environment
+## 4. Seed Production Data & First Administrator
 
-Use an environment group for values shared across web, workers and scheduler.
-Create a new `APP_KEY` for a fresh database using `php artisan key:generate --show`
-in a trusted shell. Set it once and retain a protected backup. If moving an
-existing database with encrypted records, preserve its existing key securely.
+Never run `migrate:fresh`, `DockerDemoSeeder`, or `LocalRoleAccountsSeeder` against Supabase.
+Once the web service is live and migrated, run the audited bootstrap command once (from Render Shell or a local shell connected temporarily to Supabase with the same `DB_*` & `APP_KEY` values):
 
-```dotenv
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://<the-live-render-hostname>
-APP_ALLOWED_HOSTS=<the-live-render-hostname>
-LOG_CHANNEL=stderr
-DB_CONNECTION=pgsql
-DB_HOST=<session-pooler-host>
-DB_PORT=5432
-DB_DATABASE=postgres
-DB_USERNAME=<session-pooler-username>
-DB_SSLMODE=verify-full
-DB_SSLROOTCERT=/etc/secrets/supabase-ca.crt
-SESSION_DRIVER=database
-SESSION_SECURE_COOKIE=true
-CACHE_STORE=database
-QUEUE_CONNECTION=database
-JUDGE0_ENABLED=false
-XENDIT_ENABLED=false
-XENDIT_SANDBOX_ENABLED=false
-GOOGLE_AUTH_ENABLED=false
+```sh
+php artisan kody:bootstrap-launch \
+  --admin-email=your-real-admin@kody.games \
+  --admin-username=your_admin_username \
+  --with-catalog
 ```
 
-Supply `APP_KEY` and `DB_PASSWORD` privately as Render environment variables.
-Do not set `DB_URL` when using these separate fields. Add the exact live host
-and any required health-check host to `APP_ALLOWED_HOSTS`. Set `TRUSTED_PROXIES`
-only after confirming the actual ingress peers and forwarded-header handling;
-never use a wildcard or substitute Render outbound IPs for ingress addresses.
-Test HTTPS links, redirects, cookies and client-IP rate limiting before launch.
+This idempotently:
+1. Creates your real verified Administrator account (prompting for a strong 12–32 character password without printing or storing it in plaintext, or reading `KODY_BOOTSTRAP_ADMIN_PASSWORD`).
+2. Installs all **80 Tower floors** (`TowerLevelSeeder`).
+3. With `--with-catalog`, publishes the curated starter courses, modules, coding challenges, and Help/FAQ articles using Kody's real publishing and review services under a dedicated editorial curator (`kody_curriculum`) reviewed by your Administrator.
 
-## Gate the public launch
+## 5. Verify Before Opening Signups
 
-- Use shared private object storage for credentials, module media, and profile
-  pictures. Kody's existing S3 disk expects AWS ACL and encryption options.
-  Do not assume that changing the endpoint to Supabase Storage is compatible.
-  Use a verified private AWS S3 bucket with `INSTRUCTOR_CREDENTIAL_DISK=s3`,
-  `MODULE_MEDIA_DISK=s3`, and `PROFILE_PICTURE_DISK=s3`, or verify a compatible
-  adapter separately. A local Render disk is not shared with workers or cron.
-- Check `/up`, `/ready`, the login page, asset loading, `migrate:status`,
-  `schedule:list`, and the worker heartbeat and queue coverage commands. Verify
-  that private files survive redeploy and remain inaccessible to other users.
-- Configure and validate Mailgun separately before opening registration and
-  account recovery. Turn on payments, payouts, and code execution only after
-  their own acceptance checks. Do not import local demo records or credentials.
-- Record the digest, migration result and backup plan in the existing
-  [release evidence index](release-evidence-index.md). On rollback, check schema
-  compatibility before redeploying the prior digest; do not automatically roll
-  back database migrations.
+1. Run `php artisan kody:setup-status` — confirms Mailgun HTTPS API, HTTPS URL, and disabled deferred providers without making external calls.
+2. Check `https://kody.games/up`, `https://kody.games/ready`, `https://kody.games/login`, `https://kody.games/terms/2026-11-30`, and `https://kody.games/privacy/2026-11-30`.
+3. Register a test Learner account, verify the 6-digit code / link arrives from `support@kody.games`, complete the 2-step coding proficiency onboarding, and test profile picture upload & preview.
+4. Record the verified digest, migration status, and backup plan in [release-evidence-index.md](release-evidence-index.md).

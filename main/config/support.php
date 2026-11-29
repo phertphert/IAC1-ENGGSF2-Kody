@@ -1,3 +1,3 @@
 <?php
 
-return ['email' => 'kody.support@gmail.com'];
+return ['email' => env('SUPPORT_EMAIL') ?: 'kody.support@gmail.com'];

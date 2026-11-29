@@ -38,7 +38,8 @@ RUN composer install \
     --prefer-dist \
     --no-interaction \
     --optimize-autoloader \
-    && mkdir -p storage/framework/cache \
+    && mkdir -p storage/app/private \
+        storage/framework/cache \
         storage/framework/sessions \
         storage/framework/views \
         storage/logs \
@@ -49,11 +50,14 @@ COPY --from=frontend /app/public/ ./public/
 
 COPY docker/kody-uploads.ini /usr/local/etc/php/conf.d/kody-uploads.ini
 COPY docker/kody-apache.conf /etc/apache2/sites-available/000-default.conf
-RUN printf '%s\n' 'Listen ${PORT}' > /etc/apache2/ports.conf
+COPY docker/kody-entrypoint.sh /usr/local/bin/kody-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/kody-entrypoint \
+    && chmod 755 /usr/local/bin/kody-entrypoint \
+    && printf '%s\n' 'Listen ${PORT}' > /etc/apache2/ports.conf
 
 ENV PORT=8000
 RUN apache2ctl configtest
 EXPOSE 8000
 
-CMD ["apache2-foreground"]
+CMD ["kody-entrypoint"]
 

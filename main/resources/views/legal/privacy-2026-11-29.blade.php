@@ -25,6 +25,6 @@
     <h2>Your choices and contact</h2>
     <p>Use account settings to update your details or request deletion. For access, correction, objection, deletion or other privacy requests, email <a href="mailto:kody.support@gmail.com">kody.support@gmail.com</a>. We may verify your identity before acting or releasing private records. You may also raise a privacy complaint with the Philippine National Privacy Commission.</p>
     <p>Kody project team, University of Baguio, General Luna Road, Baguio City 2600, Philippines (correspondence address).</p>
-    <p><a href="{{ route('legal.terms') }}">Terms and conditions</a></p>
+    <p><a href="{{ route('legal.terms.2026-11-29') }}">Terms and conditions</a></p>
 </article>
 @endsection

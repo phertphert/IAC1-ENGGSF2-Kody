@@ -1,0 +1,92 @@
+services:
+  - type: web
+    name: kody-web
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ready
+    envVars:
+      - key: APP_NAME
+        value: Kody
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        value: https://kody.games
+      - key: APP_ALLOWED_HOSTS
+        value: kody.games,www.kody.games,kody-web.onrender.com
+      - key: APP_FORCE_HTTPS
+        value: "true"
+      - key: SUPPORT_EMAIL
+        value: support@kody.games
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: postgres
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: verify-full
+      - key: DB_SSLROOTCERT
+        value: /etc/secrets/supabase-ca.crt
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: INSTRUCTOR_CREDENTIAL_DISK
+        value: local
+      - key: MODULE_MEDIA_DISK
+        value: local
+      - key: PROFILE_PICTURE_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: mailgun-api
+      - key: ACCOUNT_VERIFICATION_MAILER
+        value: mailgun-api
+      - key: ACCOUNT_RECOVERY_MAILER
+        value: mailgun-api
+      - key: ACCOUNT_NOTIFICATION_MAILER
+        value: mailgun-api
+      - key: MAIL_FROM_ADDRESS
+        value: support@kody.games
+      - key: MAIL_FROM_NAME
+        value: Kody
+      - key: MAILGUN_DOMAIN
+        value: kody.games
+      - key: MAILGUN_ENDPOINT
+        value: api.mailgun.net
+      - key: MAILGUN_API_KEY
+        sync: false
+      - key: KODY_AUTO_MIGRATE
+        value: "true"
+      - key: KODY_EMBEDDED_WORKER
+        value: "true"
+      - key: JUDGE0_ENABLED
+        value: "false"
+      - key: XENDIT_ENABLED
+        value: "false"
+      - key: XENDIT_SANDBOX_ENABLED
+        value: "false"
+      - key: GOOGLE_AUTH_ENABLED
+        value: "false"
