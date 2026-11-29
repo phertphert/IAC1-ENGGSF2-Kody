@@ -94,7 +94,7 @@ class ContentAccess
             Gate::forUser($user)->authorize('viewLearning', LearningCourse::class);
             $class = $this->model($type);
             $target = $class::whereKey($id)->lockForUpdate()->firstOrFail();
-            abort_unless($target->status === 'Published' && ! $target->isWithdrawn(), 404);
+            abort_unless($target->status === 'Published' && ! $target->isUnavailable(), 404);
             $revision = $target->publishedRevision;
             abort_unless($revision?->review_status === 'Approved' && $revision->id === $revisionId, 409, 'This content changed. Reload before unlocking.');
             if ($type === 'challenge' && app(ProviderReadiness::class)->profile($revision) === null) {
@@ -122,7 +122,7 @@ class ContentAccess
             app(CurrentAccountSession::class)->assert($user, $sessionId);
             $class = $this->model($type);
             $target = $class::whereKey($id)->lockForUpdate()->firstOrFail();
-            abort_unless($target->status === 'Published' && ! $target->isWithdrawn(), 404);
+            abort_unless($target->status === 'Published' && ! $target->isUnavailable(), 404);
             $revision = $target->publishedRevision;
             abort_unless($revision?->review_status === 'Approved', 404);
             $requirements = $this->requirements($user, $revision);

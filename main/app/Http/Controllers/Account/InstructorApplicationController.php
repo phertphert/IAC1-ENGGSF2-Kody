@@ -17,12 +17,13 @@ class InstructorApplicationController extends Controller
 {
     public function create(Request $request): Response|RedirectResponse
     {
-        if ($request->user()->account_role === Role::Instructor
+        $renewal = $request->user()->hasScheduledInstructorReview();
+        if (! $renewal && $request->user()->account_role === Role::Instructor
             && InstructorApplication::where('user_id', $request->user()->id)->where('verification_status', 'Approved')->exists()) {
             return redirect()->route('dashboard');
         }
-        abort_unless(in_array($request->user()->account_role, [Role::Learner, Role::Contributor], true), 403);
-        $application = InstructorApplication::where('user_id', $request->user()->id)->first(['id', 'verification_status', 'verification_notes', 'record_version']);
+        abort_unless($renewal || in_array($request->user()->account_role, [Role::Learner, Role::Contributor], true), 403);
+        $application = InstructorApplication::where('user_id', $request->user()->id)->first(['id', 'verification_status', 'verification_notes', 'record_version', 'institution_name', 'specialization']);
         $pendingContributor = DB::table('contributor_applications')->where('user_id', $request->user()->id)->where('approval_status', 'Pending')->exists();
         $history = $application === null ? collect() : DB::table('instructor_application_versions')
             ->where('instructor_application_id', $application->id)->orderByDesc('application_version')
@@ -30,13 +31,15 @@ class InstructorApplicationController extends Controller
 
         $localRoleDemo = app(RoleChangeNotices::class)->isLocalDemo($request->user());
 
-        return response()->view('account.instructor-application', compact('application', 'history', 'pendingContributor', 'localRoleDemo'))->header('Cache-Control', 'no-store, private');
+        return response()->view('account.instructor-application', compact('application', 'history', 'pendingContributor', 'localRoleDemo', 'renewal'))->header('Cache-Control', 'no-store, private');
     }
 
     public function store(ApplyInstructorRequest $request, InstructorApplications $applications): RedirectResponse
     {
         $applications->submit($request->user(), $request->session()->getId(), $request->validated(), $request->file('credential_document'));
 
-        return redirect()->route('instructor-application.create')->with('status', 'Your creator application is awaiting review. Your current account access remains available.');
+        return redirect()->route('instructor-application.create')->with('status', $request->user()->hasScheduledInstructorReview()
+            ? 'Your updated credentials are awaiting staff review.'
+            : 'Your creator application is awaiting review. Your current account access remains available.');
     }
 }

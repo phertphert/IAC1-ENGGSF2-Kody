@@ -9,7 +9,8 @@ class ApplyInstructorRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return in_array($this->user()?->account_role, [Role::Learner, Role::Contributor], true);
+        return in_array($this->user()?->account_role, [Role::Learner, Role::Contributor], true)
+            || ($this->user()?->hasScheduledInstructorReview());
     }
 
     public function rules(): array

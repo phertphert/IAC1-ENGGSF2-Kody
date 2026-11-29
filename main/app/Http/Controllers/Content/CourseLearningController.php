@@ -31,7 +31,10 @@ class CourseLearningController extends Controller
         $query = $filters['q'] ?? '';
         $courses = CourseRevision::select(['id', 'course_id', 'title', 'description', 'category', 'difficulty', 'estimated_duration', 'price_kb', 'minimum_xp'])
             ->withCount('modules')
-            ->with(['course.creator:id,username,account_role,account_status,email_verified_at', 'course.creator.creatorVerification'])->where('review_status', 'Approved')->whereHas('course', fn ($builder) => $builder->where('status', 'Published')->whereNull('staff_withdrawn_at')->whereColumn('published_revision_id', 'course_revisions.id'))
+            ->with(['course.creator:id,username,account_role,account_status,email_verified_at,instructor_review_due_at', 'course.creator.creatorVerification'])->where('review_status', 'Approved')->whereHas('course', function ($builder): void {
+                LearningCourse::constrainLearnerAvailability($builder);
+                $builder->where('status', 'Published')->whereColumn('published_revision_id', 'course_revisions.id');
+            })
             ->when(trim($query) !== '', fn ($builder) => $builder->where(fn ($search) => $search->where('title', 'ilike', '%'.addcslashes(trim($query), '%_\\').'%')->orWhere('description', 'ilike', '%'.addcslashes(trim($query), '%_\\').'%')->orWhere('category', 'ilike', '%'.addcslashes(trim($query), '%_\\').'%')))
             ->when($filters['difficulty'] ?? null, fn ($builder, $difficulty) => $builder->where('difficulty', $difficulty))
             ->orderByDesc('id')->paginate(12)->withQueryString();
@@ -65,18 +68,18 @@ class CourseLearningController extends Controller
         $recentModules = $history->recentModules($participant);
         if (trim($filters['q'] ?? '') !== '') {
             $search = mb_strtolower(trim($filters['q']));
-            $recentModules = $recentModules->filter(fn ($module) => $module->status === 'Published' && ! $module->isWithdrawn() && str_contains(mb_strtolower($module->publishedRevision->title ?? ''), $search));
+            $recentModules = $recentModules->filter(fn ($module) => $module->status === 'Published' && ! $module->isUnavailable() && str_contains(mb_strtolower($module->publishedRevision->title ?? ''), $search));
         }
         $moduleProgress = $history->modules($participant, $recentModules->pluck('publishedRevision')->filter());
 
         $bookmarks = DB::table('learning_bookmarks')->where('user_id', $participant->id)->orderByDesc('created_at')->limit(100)->get();
         $bookmarkContent = collect();
         foreach (['module' => LearningModule::class, 'course' => LearningCourse::class] as $kind => $model) {
-            $items = $model::whereIn('id', $bookmarks->where('kind', $kind)->pluck('content_id'))->select(['id', 'status', 'staff_withdrawn_at', 'published_revision_id'])
-                ->with('publishedRevision:id,title')->get()->keyBy('id');
+            $items = $model::whereIn('id', $bookmarks->where('kind', $kind)->pluck('content_id'))->select(['id', 'status', 'staff_withdrawn_at', 'published_revision_id', 'created_by'])
+                ->with('publishedRevision:id,title', 'creator:id,instructor_review_due_at')->get()->keyBy('id');
             foreach ($bookmarks->where('kind', $kind) as $bookmark) {
                 $item = $items->get($bookmark->content_id);
-                $available = $item && $item->status === 'Published' && ! $item->isWithdrawn() && $item->publishedRevision;
+                $available = $item && $item->status === 'Published' && ! $item->isUnavailable() && $item->publishedRevision;
                 $title = $available ? $item->publishedRevision->getAttribute('title') : ucfirst($kind).' unavailable';
                 if (trim($filters['q'] ?? '') !== '' && (! $available || ! str_contains(mb_strtolower($title), mb_strtolower(trim($filters['q']))))) {
                     continue;

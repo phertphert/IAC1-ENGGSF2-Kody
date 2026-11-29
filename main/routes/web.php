@@ -292,6 +292,7 @@ Route::middleware(['auth', 'account.session'])->prefix('manage/instructors')->na
     Route::get('/', [InstructorReviewController::class, 'index'])->name('index');
     Route::get('/{application}', [InstructorReviewController::class, 'show'])->name('show');
     Route::get('/{application}/credential', [InstructorReviewController::class, 'credential'])->middleware('throttle:20,1,credential-read:')->name('credential');
+    Route::post('/{application}/reverification', [InstructorReviewController::class, 'schedule'])->middleware('throttle:10,1,creator-review:')->name('schedule');
     Route::post('/{application}', [InstructorReviewController::class, 'review'])->middleware('throttle:10,1,creator-review:')->name('review');
 });
 

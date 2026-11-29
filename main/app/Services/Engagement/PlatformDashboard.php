@@ -21,21 +21,24 @@ class PlatformDashboard
         $activity = collect();
         $quests = collect();
         if ($user->account_role === Role::Learner && $gate->allows('viewLearning', LearningCourse::class)) {
-            $courses = CourseEnrollment::where('user_id', $user->id)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('content_entitlements')->whereColumn('content_id', 'course_enrollments.course_id')->whereColumn('user_id', 'course_enrollments.user_id')->where('content_type', 'course')->whereNotNull('revoked_at'))->with('course', 'revision')
+            $courses = CourseEnrollment::where('user_id', $user->id)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('content_entitlements')->whereColumn('content_id', 'course_enrollments.course_id')->whereColumn('user_id', 'course_enrollments.user_id')->where('content_type', 'course')->whereNotNull('revoked_at'))->with('course.creator:id,instructor_review_due_at', 'revision')
                 ->select('course_enrollments.*')
                 ->selectSub(DB::table('course_revision_modules')->selectRaw('count(*)')
                     ->whereColumn('course_revision_id', 'course_enrollments.course_revision_id'), 'total_lessons')
                 ->selectSub(DB::table('course_module_progress')->selectRaw('count(*)')
                     ->whereColumn('enrollment_id', 'course_enrollments.id')->whereNotNull('completed_at'), 'completed_lessons')
                 ->orderByDesc('enrolled_at')->orderByDesc('id')->limit(4)->get();
-            $activity = DB::table('course_module_progress as progress')
+            $recent = DB::table('course_module_progress as progress')
                 ->join('course_enrollments as enrollment', 'enrollment.id', '=', 'progress.enrollment_id')
                 ->join('learning_courses as course', 'course.id', '=', 'enrollment.course_id')
                 ->join('course_revision_modules as slot', 'slot.id', '=', 'progress.assignment_id')
                 ->join('learning_modules as module', 'module.id', '=', 'slot.module_id')
                 ->join('module_revisions as revision', 'revision.id', '=', 'slot.module_revision_id')
                 ->where('enrollment.user_id', $user->id)->whereIn('course.status', ['Published', 'Archived'])->whereNull('course.staff_withdrawn_at')
-                ->where('module.status', 'Published')->whereNull('module.staff_withdrawn_at')
+                ->where('module.status', 'Published')->whereNull('module.staff_withdrawn_at');
+            LearningCourse::excludeInstructorReviewHolds($recent, 'course');
+            LearningModule::excludeInstructorReviewHolds($recent, 'module');
+            $activity = $recent
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('content_entitlements')->whereColumn('content_id', 'enrollment.course_id')->whereColumn('user_id', 'enrollment.user_id')->where('content_type', 'course')->whereNotNull('revoked_at'))
                 ->orderByDesc('progress.last_accessed_at')->orderByDesc('progress.id')->limit(6)
                 ->get(['course.id as course_id', 'slot.id as slot_id', 'revision.title', 'progress.completed_at', 'progress.last_accessed_at']);

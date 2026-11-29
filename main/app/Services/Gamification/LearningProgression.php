@@ -78,7 +78,7 @@ class LearningProgression
             app(CurrentAccountSession::class)->assert($user, $sessionId);
             Gate::forUser($user)->authorize('viewLearning', LearningCourse::class);
             $module = LearningModule::whereKey($moduleId)->lockForUpdate()->firstOrFail();
-            abort_unless($module->status === 'Published' && ! $module->isWithdrawn() && $module->published_revision_id === $revisionId, 409, 'This adventure changed. Reload before trying again.');
+            abort_unless($module->status === 'Published' && ! $module->isUnavailable() && $module->published_revision_id === $revisionId, 409, 'This adventure changed. Reload before trying again.');
 
             app(ContentAccess::class)->assertAccessible($user, 'module', $module, $module->publishedRevision);
 
@@ -94,7 +94,7 @@ class LearningProgression
             app(CurrentAccountSession::class)->assert($user, $sessionId);
             Gate::forUser($user)->authorize('viewLearning', LearningCourse::class);
             $module = LearningModule::whereKey($moduleId)->lockForUpdate()->firstOrFail();
-            abort_unless($module->status === 'Published' && ! $module->isWithdrawn(), 404);
+            abort_unless($module->status === 'Published' && ! $module->isUnavailable(), 404);
             $revision = ModuleRevision::where('module_id', $moduleId)->findOrFail($revisionId);
             $instance = $revision->assessment;
             abort_unless(in_array($kind, ['game', 'quiz'], true) && $revision->review_status === 'Approved' && $instance !== null

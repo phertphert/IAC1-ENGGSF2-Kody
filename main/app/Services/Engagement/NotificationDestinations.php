@@ -69,6 +69,12 @@ class NotificationDestinations
             }
         }
 
+        if ($user->hasScheduledInstructorReview()) {
+            foreach ($notifications->where('type', 'instructor.reverification_required') as $notice) {
+                $links[$notice->id] = route('instructor-application.create');
+            }
+        }
+
         return $links;
     }
 }

@@ -46,7 +46,7 @@ class CreatorProfileController extends Controller
         foreach ($groups as $label => $meta) {
             $base = $meta['model']::where('created_by', $creator->id)
                 ->where('status', 'Published')
-                ->whereNull('staff_withdrawn_at')
+                ->availableToLearners()
                 ->whereHas('publishedRevision', fn ($revision) => $revision->where('review_status', 'Approved'));
             $totals[$meta['tab']] = (clone $base)->count();
 

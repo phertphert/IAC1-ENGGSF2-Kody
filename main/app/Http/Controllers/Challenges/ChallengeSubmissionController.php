@@ -42,7 +42,7 @@ class ChallengeSubmissionController extends Controller
             && Gate::allows('create', ChallengeSubmission::class)
             && ($weeklyEvent === null
                 ? CodingChallenge::whereKey($submission->challenge_id)->where('published_revision_id', $revision->id)
-                    ->where('status', 'Published')->whereNull('staff_withdrawn_at')->exists()
+                    ->where('status', 'Published')->availableToLearners()->exists()
                 : WeeklyEvent::open()->whereKey($weeklyEvent->id)->exists());
 
         return response()->view('challenges.attempt', compact('submission', 'revision', 'weeklyEvent', 'summary', 'canRetry', 'retryUrl'))->header('Cache-Control', 'no-store, private');

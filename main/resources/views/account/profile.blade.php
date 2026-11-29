@@ -6,6 +6,12 @@
         <div><h1>Your profile</h1><p>Manage your account and public details.</p></div>
         <a class="button button-play" href="{{ route('account.edit') }}">Edit profile</a>
     </header>
+    @if(auth()->user()->hasScheduledInstructorReview())
+        <div class="notice">
+            <p>{{ auth()->user()->instructorReviewIsDue() ? 'Learner access to your content is on hold pending credential review.' : 'Your teaching credentials are due for review on '.auth()->user()->instructor_review_due_at->utc()->format('M j, Y').' (UTC).' }}</p>
+            <a href="{{ route('instructor-application.create') }}">Update credentials or check review status</a>
+        </div>
+    @endif
     <div class="profile-overview"><section class="profile-identity">
     <a class="profile-picture-link" href="{{ route('account.edit') }}#profile-picture" aria-label="Edit your profile picture">@include('layouts.avatar', ['avatarUser' => auth()->user(), 'avatarClass' => 'profile-avatar'])<span class="profile-edit-icon" aria-hidden="true"><x-action-icon name="pencil"/></span></a><span class="profile-edit-cue">Edit picture</span>
     <h2>{{ $profile['username'] ?? 'Kody player' }}</h2><p class="profile-role-line"><x-role-badge :user="auth()->user()" :show-verified="true"/><span class="status-pill" data-status="{{ $profile['status'] }}">{{ $profile['status'] }}</span></p>

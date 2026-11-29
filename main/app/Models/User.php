@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'username', 'first_name', 'last_name'])]
-#[Hidden(['password', 'remember_token', 'active_session_hash', 'active_session_expires_at', 'failed_login_attempts', 'login_locked_until', 'moderator_prior_role', 'profile_picture', 'terms_version', 'terms_accepted_at', 'coding_proficiency', 'tower_onboarding_pending'])]
+#[Hidden(['password', 'remember_token', 'active_session_hash', 'active_session_expires_at', 'failed_login_attempts', 'login_locked_until', 'moderator_prior_role', 'profile_picture', 'terms_version', 'terms_accepted_at', 'instructor_review_due_at', 'coding_proficiency', 'tower_onboarding_pending'])]
 class User extends Authenticatable
 {
     public function creatorVerification(): HasOne
@@ -21,10 +21,21 @@ class User extends Authenticatable
         return $this->hasOne(CreatorVerification::class, 'user_id');
     }
 
+    public function hasScheduledInstructorReview(): bool
+    {
+        return $this->account_role === Role::Instructor && $this->instructor_review_due_at !== null;
+    }
+
+    public function instructorReviewIsDue(): bool
+    {
+        return $this->instructor_review_due_at?->lte(now()) ?? false;
+    }
+
     public function hasCreatorBadge(): bool
     {
         return $this->account_status === AccountStatus::Active && $this->email_verified_at !== null
             && in_array($this->account_role, [Role::Instructor, Role::Contributor], true)
+            && ! $this->instructorReviewIsDue()
             && $this->creatorVerification?->active === true && $this->creatorVerification->role === $this->account_role->value;
     }
 
@@ -41,6 +52,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'terms_accepted_at' => 'immutable_datetime',
+            'instructor_review_due_at' => 'immutable_datetime',
             'password' => 'hashed',
             'account_role' => Role::class,
             'moderator_prior_role' => Role::class,
