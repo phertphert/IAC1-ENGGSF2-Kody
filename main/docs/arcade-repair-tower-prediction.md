@@ -17,3 +17,13 @@ Arcade and Tower use the full width of the main content beside the site navigati
 Visual comparison: the [Human Resource Machine gameplay screenshot](https://tomorrowcorporation.com/assets/theme/images/hrm/screenshots/hrm_04.png) keeps the simulation and its instruction list visible together. [Code.org Classic Maze](https://studio.code.org/hoc/1) gives the learner one explicit action to try and separates the board, toolbox, and workspace. Kody adopts that separation on desktop and puts the board before the program on phones, with direct taps and readable pseudocode.
 
 Browser coverage checks the live controls, play and repair paths, viewport fit, stationary Run, keyboard help, and program retention. Use a learner pilot to check whether the new cues help players find their first action and explain what their code did.
+
+## First-play pilot
+
+Recruit three to five people who have not played Kody. Use throwaway accounts on the candidate build and include both a phone and a desktop. Keep each session to about 15 minutes. Ask players to think aloud and give them the tasks one at a time, without naming the controls they should use.
+
+1. Open Arcade in Number Machine Repair mode. Say: “This program misses the target. Find the mistake, fix it, and tell me what went wrong.” Observe whether the player runs the starter, finds the failing step, and explains how the replacement changes the value.
+2. Open a Beginner Tower simulator floor with step prediction. Say: “Add a move and predict where Kody will end up before running the full program.” Observe whether the player can find the step tool and explain the difference between predicting and clearing a floor.
+3. Give the player an unseen Number Machine Build with different starting and target values. Ask them to explain what each operation does **before** they run it. Record whether they apply the same idea without a hint.
+
+For each task, record the viewport/device, where the player first hesitated, and whether they finished independently, with a hint, or not yet. Record the explanation and the transfer result separately from completion. If several players get stuck at the same control, fix that point and repeat with a new learner before expanding the curriculum. Keep findings anonymous and attach them to the tested revision in the release evidence index.

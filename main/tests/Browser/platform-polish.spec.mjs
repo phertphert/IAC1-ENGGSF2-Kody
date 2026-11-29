@@ -222,6 +222,8 @@ test('practice arcade fills wide layouts and result dialogs remain usable on mob
     await dialog.locator('[data-result-return]').click();
     await expect(game.locator('[data-arcade-run]')).toBeFocused();
     await expect(game.locator('[data-arcade-output]')).toContainText(/program complete/i);
+    await game.getByText('Edit text', { exact: true }).click();
+    await expect(game.locator('[data-arcade-code]')).toHaveValue('add 3\nmultiply 2\nsubtract 1\nmultiply 2');
     await game.locator('[data-arcade-code]').fill('subtract 1');
     await game.locator('[data-arcade-run]').click();
     await expect(dialog).not.toBeVisible();
