@@ -26,9 +26,7 @@ class Payments
             $readiness = app(Readiness::class);
             abort_unless($readiness->checkoutAvailable(), 503, 'Payments are being prepared.');
             $sandbox = $readiness->sandboxAvailable();
-            if (! $sandbox) {
-                app(BudgetAdmission::class)->assert('payments');
-            }
+            app(BudgetAdmission::class)->assert('payments');
             if (! Str::isUuid($data['confirmation_id'] ?? '') || ! in_array($data['confirmed'] ?? null, [true, 1, '1', 'yes', 'on', 'true'], true)
                 || ! isset(config('economy.packages')[$data['package'] ?? ''])) {
                 throw ValidationException::withMessages(['purchase' => 'Choose and confirm a Kody package.']);
@@ -37,6 +35,7 @@ class Payments
             $emailReceipt = in_array($data['email_receipt'] ?? false, [true, 1, '1'], true);
             $existing = DB::table('payment_purchases')->where('user_id', $user->id)->where('confirmation_id', $data['confirmation_id'])->first();
             if ($existing !== null) {
+                $this->assertProviderMode($existing);
                 if ($existing->package !== $data['package']) {
                     throw ValidationException::withMessages(['purchase' => 'This confirmation already identifies another package.']);
                 }

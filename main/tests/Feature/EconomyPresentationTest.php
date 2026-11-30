@@ -46,7 +46,8 @@ test('presentation rehearsal: purchase KodeBits, unlock courses and settle instr
     $webhooks = app(ProviderWebhooks::class);
     $settlements = app(PublisherSettlements::class);
     moduleSignIn($this, $buyer);
-    $capture('01-buy', $this->get(route('wallet.index'))->assertOk()->assertSee('1.15 KB per PHP')->assertSee('Email me the receipt'));
+    $capture('01-buy', $this->get(route('wallet.index'))->assertOk()->assertSee('1.15 KB per PHP')->assertDontSee('Email me the receipt'));
+    $capture('01-checkout', $this->get(route('wallet.purchase.review', 'explorer'))->assertOk()->assertSee('Email me the receipt'));
 
     foreach ($courses as $index => $course) {
         $consent = $index === 0;

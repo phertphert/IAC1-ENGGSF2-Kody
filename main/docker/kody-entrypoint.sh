@@ -43,12 +43,19 @@ fi
 if [ "${KODY_EMBEDDED_WORKER:-false}" = "true" ]; then
     worker_pid=""
     scheduler_pid=""
+    judge0_pid=""
+    apache_pid=""
 
     cleanup() {
         [ -n "$worker_pid" ] && kill "$worker_pid" 2>/dev/null || true
+        [ -n "$judge0_pid" ] && kill "$judge0_pid" 2>/dev/null || true
         [ -n "$scheduler_pid" ] && kill "$scheduler_pid" 2>/dev/null || true
     }
-    trap cleanup TERM INT
+    shutdown() {
+        [ -n "$apache_pid" ] && kill -TERM "$apache_pid" 2>/dev/null || true
+        cleanup
+    }
+    trap shutdown TERM INT
 
     (
         while true; do
@@ -57,6 +64,16 @@ if [ "${KODY_EMBEDDED_WORKER:-false}" = "true" ]; then
         done
     ) &
     worker_pid=$!
+
+    if [ "${JUDGE0_ENABLED:-false}" = "true" ]; then
+        (
+            while true; do
+                su -s /bin/sh www-data -c "php /var/www/html/artisan queue:work database --queue=code-execution --sleep=3 --tries=3 --timeout=60 --max-time=3600 --no-interaction" || true
+                sleep 3
+            done
+        ) &
+        judge0_pid=$!
+    fi
 
     (
         while true; do
@@ -68,8 +85,8 @@ if [ "${KODY_EMBEDDED_WORKER:-false}" = "true" ]; then
 
     apache2-foreground &
     apache_pid=$!
-    wait "$apache_pid"
-    status=$?
+    status=0
+    wait "$apache_pid" || status=$?
     cleanup
     exit "$status"
 fi

@@ -3,9 +3,12 @@
 namespace App\Services\Transactions\Xendit;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Readiness
 {
+    public const PRESENTATION_MARKER = 'payments.presentation_database';
+
     public function available(): bool
     {
         return config('xendit.sandbox_enabled') !== true
@@ -23,7 +26,9 @@ class Readiness
             && is_int(config('xendit.payment_fee_fixed_minor')) && config('xendit.payment_fee_fixed_minor') >= 0
             && is_int(config('xendit.payout_fee_minor')) && config('xendit.payout_fee_minor') >= 0
             && is_int(config('xendit.refund_fee_minor')) && config('xendit.refund_fee_minor') >= 0
-            && (config('queue.connections.database.connection') ?? config('database.default')) === config('database.default');
+            && (config('queue.connections.database.connection') ?? config('database.default')) === config('database.default')
+            && config('xendit.presentation_project_ref') === null
+            && Schema::hasTable('audit_events') && ! $this->presentationDatabaseMarked();
     }
 
     public function checkoutAvailable(): bool
@@ -33,7 +38,7 @@ class Readiness
 
     public function sandboxAvailable(): bool
     {
-        if (! app()->environment('local') || config('xendit.sandbox_enabled') !== true
+        if (config('xendit.sandbox_enabled') !== true
             || config('database.default') !== 'pgsql'
             || config('xendit.enabled') !== false || config('xendit.contract_verified') !== false) {
             return false;
@@ -46,17 +51,52 @@ class Readiness
         $returnUrl = config('xendit.sandbox_return_url');
         $localHost = parse_url((string) config('app.url'), PHP_URL_HOST);
 
-        return empty($database['url']) && ! isset($database['read']) && ! isset($database['write'])
+        $localSandbox = app()->environment('local') && empty($database['url']) && ! isset($database['read']) && ! isset($database['write'])
             && in_array($database['host'] ?? null, ['127.0.0.1', 'localhost'], true)
             && ($database['database'] ?? null) === 'kody_xendit_sandbox'
             && is_numeric($database['port'] ?? null) && (int) $database['port'] > 0 && (int) $database['port'] !== 5432
-            && (config('queue.connections.database.connection') ?? 'pgsql') === 'pgsql'
-            && in_array($localHost, ['127.0.0.1', 'localhost'], true)
-            && is_string($key) && strlen($key) >= 20 && str_starts_with($key, 'xnd_development_')
-            && is_string($token) && strlen($token) >= 20
-            && is_string($merchant) && trim($merchant) !== ''
-            && is_string($returnUrl) && filter_var($returnUrl, FILTER_VALIDATE_URL)
-            && str_starts_with($returnUrl, 'https://');
+            && in_array($localHost, ['127.0.0.1', 'localhost'], true);
+
+        if (config('queue.default') !== 'database'
+            || (config('queue.connections.database.connection') ?? 'pgsql') !== 'pgsql'
+            || ! is_string($key) || strlen($key) < 20 || ! str_starts_with($key, 'xnd_development_')
+            || ! is_string($token) || strlen($token) < 20
+            || ! is_string($merchant) || trim($merchant) === ''
+            || ! is_string($returnUrl) || ! filter_var($returnUrl, FILTER_VALIDATE_URL)
+            || ! str_starts_with($returnUrl, 'https://')) {
+            return false;
+        }
+
+        return $localSandbox || ($this->presentationTarget()
+            && $returnUrl === rtrim(config('app.url'), '/').'/wallet'
+            && $this->presentationDatabaseMarked());
+    }
+
+    public function presentationTarget(): bool
+    {
+        $ref = config('xendit.presentation_project_ref');
+        if (! app()->environment('production') || config('database.default') !== 'pgsql'
+            || config('xendit.enabled') !== false || config('xendit.contract_verified') !== false
+            || ! is_string($ref) || ! preg_match('/\A[a-z0-9]{20}\z/', $ref)
+            || ! filter_var(config('app.url'), FILTER_VALIDATE_URL) || ! str_starts_with(config('app.url'), 'https://')) {
+            return false;
+        }
+
+        $database = DB::connection('pgsql')->getConfig();
+
+        return empty($database['url']) && ! isset($database['read']) && ! isset($database['write'])
+            && preg_match('/\A[a-z0-9.-]+\.pooler\.supabase\.com\z/', (string) ($database['host'] ?? '')) === 1
+            && ($database['username'] ?? null) === 'postgres.'.$ref
+            && ($database['database'] ?? null) === 'postgres'
+            && (string) ($database['port'] ?? '') === '5432'
+            && ($database['sslmode'] ?? null) === 'verify-full';
+    }
+
+    public function presentationDatabaseMarked(): bool
+    {
+        return Schema::hasTable('audit_events') && DB::table('audit_events')
+            ->where('event', self::PRESENTATION_MARKER)->where('subject_type', 'deployment')
+            ->where('subject_id', 'xendit-test-mode')->exists();
     }
 
     public function fee(int $gross): int

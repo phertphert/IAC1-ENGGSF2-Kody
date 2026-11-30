@@ -8,6 +8,7 @@ $minorSetting = static function (string $key): ?int {
 
 return [
     'sandbox_enabled' => (bool) env('XENDIT_SANDBOX_ENABLED', false),
+    'presentation_project_ref' => env('KODY_PRESENTATION_SUPABASE_PROJECT_REF'),
     'sandbox_return_url' => env('XENDIT_SANDBOX_RETURN_URL'),
     'enabled' => (bool) env('XENDIT_ENABLED', false),
     'contract_verified' => (bool) env('XENDIT_CONTRACT_VERIFIED', false),
@@ -19,5 +20,6 @@ return [
     'payout_fee_minor' => $minorSetting('XENDIT_PAYOUT_FEE_MINOR'),
     'refund_fee_minor' => $minorSetting('XENDIT_REFUND_FEE_MINOR'),
     'checkout_hosts' => ['checkout.xendit.co', 'xen.to', 'm.gcash.com'],
+    'sandbox_checkout_hosts' => ['ewallet-mock-connector.xendit.co'],
     'payout_purpose' => 'ROYALTY_FEES',
 ];

@@ -157,8 +157,11 @@ class Client
     public function checkout(string $url): string
     {
         $parts = parse_url($url);
+        $host = $parts['host'] ?? null;
+        $allowed = in_array($host, config('xendit.checkout_hosts'), true)
+            || (in_array($host, config('xendit.sandbox_checkout_hosts'), true) && app(Readiness::class)->sandboxAvailable());
         if (! filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? null) !== 'https' || isset($parts['user']) || isset($parts['pass'])
-            || isset($parts['port']) || ! in_array($parts['host'] ?? null, config('xendit.checkout_hosts'), true) || strlen($url) > 2000) {
+            || isset($parts['port']) || ! $allowed || strlen($url) > 2000) {
             throw new RuntimeException('Unsupported provider checkout destination.');
         }
 
