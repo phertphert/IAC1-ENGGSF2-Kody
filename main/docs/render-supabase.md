@@ -71,7 +71,7 @@ This idempotently:
 
 ## 5. Enable Google Sign-In & Registration on `kody.games` (Optional)
 
-1. In **Google Cloud Console → APIs & Services → OAuth consent screen**, configure your External app (`Kody`, support email `support@kody.games`, scopes `openid` and `email`, privacy URL `https://kody.games/privacy/2026-11-30`, terms URL `https://kody.games/terms/2026-11-30`).
+1. In **Google Cloud Console → APIs & Services → OAuth consent screen**, configure your External app (`Kody`, support email `support@kody.games`, scopes `openid` and `email`, privacy URL `https://kody.games/privacy/2026-12-01`, terms URL `https://kody.games/terms/2026-12-01`).
 2. Under **Credentials → Create Credentials → OAuth client ID → Web application**:
    - **Authorized JavaScript origins:** `https://kody.games`
    - **Authorized redirect URIs:** `https://kody.games/auth/google/callback`

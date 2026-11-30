@@ -24,6 +24,33 @@
 
 @if($errors->any())<div class="form-errors" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 @if($application)<div class="notice"><strong>Current application status: {{ $application->verification_status }}</strong>@if($application->verification_notes)<p>{{ $application->verification_notes }}</p>@endif</div>@endif
+
+<section class="instructor-guidelines-summary lesson-note" aria-labelledby="guidelines-summary-heading">
+    <div class="guidelines-summary-head">
+        <h2 id="guidelines-summary-heading">Document guidelines &amp; privacy transparency</h2>
+        <a class="quiet-link" href="{{ route('help.instructor-guidelines') }}">Read full guidelines</a>
+    </div>
+    <div class="guidelines-summary-grid">
+        <div>
+            <strong>Valid documents</strong>
+            <ul>
+                <li>Current faculty/teacher ID or appointment letter</li>
+                <li>Diploma, academic transcript, or PRC teaching license (LPT)</li>
+                <li>Accredited CS/IT/technical certification with issuer &amp; date</li>
+            </ul>
+            <p class="field-hint">Not accepted: unreadable crops, expired IDs without renewal proof, social profiles, or password-protected PDFs. Black out unrelated ID/bank numbers before uploading.</p>
+        </div>
+        <div>
+            <strong>Who can access it &amp; transparency</strong>
+            <ul>
+                <li>Stored privately outside the web root — never shown on your public profile or to learners.</li>
+                <li>Only authorized <strong>Moderators and Administrators</strong> can view or download your file (no self-review).</li>
+                <li>Every preview, download, and decision is <strong>audit-logged</strong>; rejected submissions include written feedback.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
 @if($pendingContributor)<p class="notice">Your Contributor application is awaiting review. Wait for its decision before applying for Instructor access.</p>
 @elseif(!$application || $application->verification_status === 'Rejected' || ($renewal && $application->verification_status === 'Approved'))
 <form class="account-form" method="POST" enctype="multipart/form-data" action="{{ route('instructor-application.store') }}">@csrf

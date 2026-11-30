@@ -22,6 +22,7 @@
             <li>Sign in, open <strong>Your profile</strong>, and select <strong>Apply as an instructor</strong>.</li>
             <li>Once staff review your credentials, unlock Module Studio, Course Builder, and Challenge Studio.</li>
         </ol>
+        <p class="field-hint"><a href="{{ route('help.instructor-guidelines') }}">Review accepted documents &amp; privacy transparency guidelines</a> before applying.</p>
     </aside>
 @endif
 @include('layouts.form-errors')
