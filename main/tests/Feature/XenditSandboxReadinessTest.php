@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Transactions\Xendit\Client;
 use App\Services\Transactions\Xendit\Readiness;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +26,13 @@ it('allows sandbox checkout only on a dedicated local database with a developmen
     $gate = app(Readiness::class);
     expect($gate->sandboxAvailable())->toBeTrue()->and($gate->available())->toBeFalse();
 
+    $client = app(Client::class);
+    $mockCheckout = 'https://ewallet-mock-connector.xendit.co/checkout';
+    expect($client->checkout($mockCheckout))->toBe($mockCheckout);
+    foreach (['http://ewallet-mock-connector.xendit.co/checkout', 'https://ewallet-mock-connector.xendit.co.example.test/checkout'] as $url) {
+        expect(fn () => $client->checkout($url))->toThrow(RuntimeException::class, 'Unsupported provider checkout destination.');
+    }
+
     foreach ([
         'database.connections.pgsql.database' => 'kody_test',
         'database.connections.pgsql.port' => 5432,
@@ -43,4 +51,5 @@ it('allows sandbox checkout only on a dedicated local database with a developmen
     }
     $this->app->detectEnvironment(fn () => 'production');
     expect($gate->checkoutAvailable())->toBeFalse();
+    expect(fn () => $client->checkout($mockCheckout))->toThrow(RuntimeException::class, 'Unsupported provider checkout destination.');
 });

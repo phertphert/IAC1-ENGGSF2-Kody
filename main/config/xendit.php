@@ -19,5 +19,6 @@ return [
     'payout_fee_minor' => $minorSetting('XENDIT_PAYOUT_FEE_MINOR'),
     'refund_fee_minor' => $minorSetting('XENDIT_REFUND_FEE_MINOR'),
     'checkout_hosts' => ['checkout.xendit.co', 'xen.to', 'm.gcash.com'],
+    'sandbox_checkout_hosts' => ['ewallet-mock-connector.xendit.co'],
     'payout_purpose' => 'ROYALTY_FEES',
 ];
