@@ -3,7 +3,7 @@
 @section('content')
     <p class="eyebrow">YOUR SIGN-IN OPTIONS</p>
     <h1>Connect your Google account</h1>
-    <p class="intro">{{ $identity['linked'] ? 'Your Google account is connected.' : 'Link Google to your verified Kody account for your next visit.' }} Your Kody password remains available.</p>
+    <p class="intro">{{ $identity['linked'] ? 'Your Google account is connected. You can sign in with Google or your Kody password.' : 'Registered with email? Connect Google to your verified Kody account so you can sign in with either Google or your Kody password.' }}</p>
     @if($errors->any())<div class="form-errors" role="alert">{{ $errors->first() }}</div>@endif
     @if($identity['linked'] || $available)
         <p>Confirm your Kody password. This change signs you out so you can sign in again securely.</p>
