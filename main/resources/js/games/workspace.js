@@ -25,7 +25,7 @@ function mountPlayPanes(root, workspace, actions, reference, learn) {
     controls.removeAttribute('tabindex');
     program.tabIndex = 0;
     program.setAttribute('role', 'group');
-    program.setAttribute('aria-label', 'Program content');
+    program.setAttribute('aria-label', 'Pseudocode content');
     const footer = doc.createElement('div');
     footer.className = 'play-run-area';
     footer.append(toolbar, feedback);
@@ -40,7 +40,7 @@ function mountPlayPanes(root, workspace, actions, reference, learn) {
         const header = doc.createElement('div');
         header.className = 'play-tool-heading';
         const title = doc.createElement('strong');
-        title.textContent = opener === summary ? (details.matches('.learning-trace') ? 'Program preview' : 'Program editor') : 'How it works';
+        title.textContent = opener === summary ? (details.matches('.learning-trace') ? 'Pseudocode preview' : 'Pseudocode editor') : 'How it works';
         const close = doc.createElement('button');
         close.type = 'button';
         close.className = 'button button-secondary button-small';

@@ -54,7 +54,7 @@ export function mountConceptCheck(root, game) {
                 labelRun(originalLabel);
                 return true;
             }
-            note.textContent = answer() ? 'Try again. Trace the example one instruction at a time before choosing.' : 'Your program works. Answer this concept check, then check your answer.';
+            note.textContent = answer() ? 'Try again. Trace the example one instruction at a time before choosing.' : 'Your pseudocode works. Answer this concept check, then check your answer.';
             labelRun('Check answer');
             return false;
         },
@@ -87,7 +87,7 @@ export function objectiveFeedback(game, result) {
             : 'Inspect the source contents, copy the matching file to the destination, then read that destination.';
         case 'logic-switchboard': return `${game.scenario.gate.toUpperCase()} needs ${game.scenario.gate === 'and' ? 'every input TRUE' : game.scenario.gate === 'or' ? 'at least one TRUE input' : 'an odd number of TRUE inputs'} for TRUE. Compare this with the target.`;
         case 'string-forge': return `Your text is ${JSON.stringify(state.text)}. Check spaces, letter case and operation order against the target.`;
-        case 'memory-trail': return `Your stack is [${state.stack.join(', ')}]. Only the rightmost value is TOP; check which value each operation changes.`;
-        default: return 'The objective is not complete. Review your program and try again.';
+        case 'memory-trail': return `Your stack is [${state.stack.join(', ')}]. Only the top value (TOP) is removed by pop; check which value each operation changes.`;
+        default: return 'The objective is not complete. Review your pseudocode and try again.';
     }
 }

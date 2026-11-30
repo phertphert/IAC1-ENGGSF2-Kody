@@ -506,7 +506,7 @@ test('B05: four creator arcade assessments and a multi-question quiz save valida
     for (const [slug, program] of Object.entries(programs)) {
         await page.goto(`/learn/modules/${manifest.modules[slug]}`);
         await page.locator('.program-arrange > summary').click();
-        await page.getByLabel('Your program', { exact: true }).fill(program);
+        await page.getByLabel('Your pseudocode', { exact: true }).fill(program);
         await audit(page);
         await page.getByRole('button', { name: 'Run' }).click();
         await expect(page.locator('[data-arcade-output]')).toContainText('saved');

@@ -37,7 +37,7 @@ export function mountRepairConsole(root, game, setProgram, isBusy) {
     });
     const reset = () => {
         line.value = ''; choice.value = '';
-        status.textContent = 'The original program is loaded.';
+        status.textContent = 'The original pseudocode is loaded.';
         budget.textContent = '1 edit available';
         setProgram([...repair.starter]);
         refresh();

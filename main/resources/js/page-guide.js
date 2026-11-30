@@ -3,8 +3,8 @@ const guide = (selector, title, message) => [selector, title, message];
 const game = [
     guide('.lesson-briefing', 'Understand the idea first', 'Read your learning goal, actual task and success condition. Open the different worked example if this idea is new.'),
     guide('[data-arcade-world], [data-game-board], [data-practice-quiz]', 'Meet the challenge', 'Read the objective and inspect the starting state. A quiz asks you to choose an answer; games let you build and test an idea.'),
-    guide('[data-arcade-controls], [data-game-controls], .game-controls', 'Build your idea', 'Use the controls or the program editor to prepare your answer. Changing your program is a preview, not a saved win.'),
-    guide('[data-readable-program]', 'Follow your program', 'Your instructions stay visible as pseudocode. Open Step through program to inspect each change before Run. Previews never save a completion.'),
+    guide('[data-arcade-controls], [data-game-controls], .game-controls', 'Build your idea', 'Use the controls or the pseudocode editor to prepare your answer. Changing your pseudocode is a preview, not a saved win.'),
+    guide('[data-readable-program]', 'Follow your pseudocode', 'Your instructions stay visible as pseudocode. Open Step through to inspect each change before Run. Previews never save a completion.'),
     guide('[data-arcade-run], [data-game-run], [data-practice-quiz] button[type="submit"]', 'Try, adjust, then run', 'Run checks your answer. Published lessons save eligible results only after server validation; arcade practice stays local.'),
 ];
 const lesson = [

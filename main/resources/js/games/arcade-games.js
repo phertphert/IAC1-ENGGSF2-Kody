@@ -363,10 +363,10 @@ export function mountArcade(root) {
         inspector?.refresh();
         render(game.repair ? evaluateArcade(game, []).state : result.state);
         root.dataset.playState = 'ready';
-        output.textContent = game.repair ? 'Run the current program to check the goal.' : program.length >= limit ? 'Instruction limit reached. Undo or remove a step to make changes.' : program.length ? 'Program changed. Run to check the goal.' : 'Add instructions, then run your program.';
+        output.textContent = game.repair ? 'Run the current pseudocode to check the goal.' : program.length >= limit ? 'Instruction limit reached. Undo or remove a step to make changes.' : program.length ? 'Pseudocode changed. Run to check the goal.' : 'Add instructions, then run your pseudocode.';
         root.querySelector('[data-execution-label]').textContent = program.length && !game.repair ? 'Preview' : 'Not run';
         previewStatus.textContent = game.repair ? 'Starting state. Run or step to see what changes.' : program.length ? 'Preview of your instructions. Run to check the goal.'
-            : ['pixel-studio', 'sort-lab', 'logic-switchboard'].includes(game.template) ? firstSteps[game.template] : 'Your starting state. Build a program below.';
+            : ['pixel-studio', 'sort-lab', 'logic-switchboard'].includes(game.template) ? firstSteps[game.template] : 'Your starting state. Build your pseudocode below.';
     }
     function select(label, values) {
         const wrapper = node('label', label);
@@ -390,7 +390,7 @@ export function mountArcade(root) {
         if (game.repair) return false;
         if (busy || !command || !commandAvailable(command)) return false;
         const program = lines();
-        if (program.length >= limit) { output.textContent = `Use at most ${limit} instructions. Remove a step to change your program.`; return false; }
+        if (program.length >= limit) { output.textContent = `Use at most ${limit} instructions. Remove a step to change your pseudocode.`; return false; }
         code.value = [...program, command].join('\n');
         preview();
         programList.scrollTop = programList.scrollHeight;
@@ -412,8 +412,8 @@ export function mountArcade(root) {
         'pixel-studio': 'Choose a color and tap Your canvas. Run to check the picture.',
         'sort-lab': 'Tap two numbered tiles to add a swap. Run to check the order.',
         'logic-switchboard': 'Tap an input switch to add a flip. Run to check the output.',
-        'terminal-quest': 'Add a command to your program, then select Run.',
-        'number-machine': 'Tap an instruction to add it. Run tests the complete program.',
+        'terminal-quest': 'Add a command to your pseudocode, then select Run.',
+        'number-machine': 'Tap an instruction to add it. Run tests the complete pseudocode.',
         'string-forge': 'Tap a transformation to add it. Order changes the result.',
         'memory-trail': 'Tap an operation to add it. Only the top of the stack changes.',
     };
@@ -542,10 +542,10 @@ export function mountArcade(root) {
             const result = evaluateArcade(game, program); render(result.state);
             if (result.success && showResult) mission.update({ ...result.state, verified: true });
             if (result.error && result.failedStep >= 0) programList.querySelectorAll('li')[result.failedStep]?.classList.add('instruction-error');
-            output.textContent = [...(game.template === 'terminal-quest' ? result.output : []), result.success ? `Program complete. ${game.learningIdea}` : objectiveFeedback(game, result)].join('\n');
+            output.textContent = [...(game.template === 'terminal-quest' ? result.output : []), result.success ? `Pseudocode complete. ${game.learningIdea}` : objectiveFeedback(game, result)].join('\n');
             root.dataset.playState = result.success ? 'success' : 'retry';
             root.querySelector('[data-execution-label]').textContent = result.success ? 'Goal reached' : 'Needs changes';
-            previewStatus.textContent = result.success ? 'The program reached the goal.' : 'Edit your program, then run again.';
+            previewStatus.textContent = result.success ? 'The pseudocode reached the goal.' : 'Edit your pseudocode, then run again.';
             if (!showResult) {
                 root.querySelector('[data-execution-label]').textContent = 'Preview';
                 previewStatus.textContent = 'Preview of your commands. Run to check the goal.';
@@ -557,7 +557,7 @@ export function mountArcade(root) {
                 if (message) output.textContent += `\n${message}`;
             } else if (result.success && showResult && game.assessment) {
                 root.dataset.playState = 'checking';
-                previewStatus.textContent = 'Program complete. Finish the concept check.';
+                previewStatus.textContent = 'Pseudocode complete. Finish the concept check.';
             }
         } finally {
             busy = false; root.setAttribute('aria-busy', 'false');

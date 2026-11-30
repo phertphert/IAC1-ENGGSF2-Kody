@@ -49,7 +49,7 @@ test('the arcade has one editable pseudocode list and a stable Run position @cro
     await game.getByRole('button', { name: 'Remove step 2', exact: true }).click();
     await expect(game.getByRole('button', { name: 'Remove step 2', exact: true })).toBeFocused();
     await expect(game.locator('[data-concept-check]')).toBeHidden();
-    await expect(game.locator('[data-arcade-output]')).toContainText('Program changed');
+    await expect(game.locator('[data-arcade-output]')).toContainText('Pseudocode changed');
     await expect(game.locator('[data-execution-label]')).toHaveText('Preview');
     await game.getByText('Step through', { exact: true }).click();
     await game.getByRole('button', { name: 'Step', exact: true }).click();

@@ -26,7 +26,7 @@ return [
         'outcome' => 'Trace both true and false branches of an IF rule.', 'hint' => 'The rule is checked after every move, including moves onto empty tiles.',
         'layout' => ['start' => [0, 3], 'goal' => [4, 1], 'path' => [[0, 3], [1, 3], [2, 3], [2, 2], [3, 2], [3, 1], [4, 1]], 'crystals' => [[2, 3], [3, 1]]],
         'limit' => 8, 'commands' => ['up', 'down', 'left', 'right'],
-        'check' => ['question' => 'IF CRYSTAL HERE is false. What happens next?', 'options' => ['a' => 'The whole program stops', 'b' => 'COLLECT is skipped; the program continues', 'c' => 'A crystal is created'], 'answer' => 'b', 'explanation' => 'A false IF condition skips its action, not the rest of the program.'],
+        'check' => ['question' => 'IF CRYSTAL HERE is false. What happens next?', 'options' => ['a' => 'The whole pseudocode stops', 'b' => 'COLLECT is skipped; the pseudocode continues', 'c' => 'A crystal is created'], 'answer' => 'b', 'explanation' => 'A false IF condition skips its action, not the rest of the pseudocode.'],
         'reference' => ['program' => ['right', 'right', 'up', 'right', 'up', 'right'], 'conditional' => true],
     ],
     'pixel-addresses' => [

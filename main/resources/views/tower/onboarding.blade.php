@@ -105,7 +105,7 @@
                 <span>Floors unlock in order inside each track. Clearing a floor saves your progress and opens the next one.</span>
             </li>
             <li>
-                <strong>Build a short program and press Run.</strong>
+                <strong>Build short pseudocode and press Run.</strong>
                 <span>Use the instruction buttons to preview each move — for example, <code>kody.move_right()</code> steps Kody one space right — then select <strong>Run</strong> to check your answer on the server.</span>
             </li>
             <li>
