@@ -955,6 +955,63 @@ body.account-page main.account-shell.account-shell-auth::before {
 .auth-oauth-button {
     width: 100%;
 }
+.button.google-oauth-button,
+button.google-oauth-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    width: 100%;
+    min-height: 46px;
+    padding: .625rem 1.125rem;
+    border-radius: 10px;
+    border: 1px solid #747775;
+    background: #ffffff;
+    color: #1f1f1f;
+    font-weight: 600;
+    font-size: .9375rem;
+    line-height: 1.25;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .06);
+    transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.button.google-oauth-button:hover,
+button.google-oauth-button:hover {
+    background: #f8f9fa;
+    border-color: #5f6368;
+    color: #1f1f1f;
+    box-shadow: 0 2px 5px rgb(0 0 0 / .1);
+}
+.button.google-oauth-button:active,
+button.google-oauth-button:active {
+    background: #eef1f4;
+}
+.button.google-oauth-button:focus-visible,
+button.google-oauth-button:focus-visible {
+    outline: 2px solid #4285f4;
+    outline-offset: 2px;
+}
+.google-mark {
+    flex: none;
+    display: block;
+}
+[data-theme="dark"] .button.google-oauth-button,
+[data-theme="dark"] button.google-oauth-button {
+    background: #131314;
+    border-color: #8e918f;
+    color: #e3e3e3;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .28);
+}
+[data-theme="dark"] .button.google-oauth-button:hover,
+[data-theme="dark"] button.google-oauth-button:hover {
+    background: #1f2023;
+    border-color: #c4c7c5;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / .36);
+}
+[data-theme="dark"] .button.google-oauth-button:active,
+[data-theme="dark"] button.google-oauth-button:active {
+    background: #28292d;
+}
 .auth-oauth-note {
     margin: .75rem 0 0;
     text-align: center;

@@ -22,7 +22,7 @@
         <div class="auth-divider" aria-hidden="true"><span>or</span></div>
         <form method="post" action="{{ route('google.start') }}" class="account-form auth-oauth-form">
             @csrf
-            <button type="submit" class="button button-secondary auth-oauth-button">Continue with linked Google account</button>
+            <button type="submit" class="button google-oauth-button auth-oauth-button"><x-google-mark /><span>Continue with linked Google account</span></button>
         </form>
         <p class="field-hint auth-oauth-note">Already have Kody? Sign in with your password first to connect Google from your profile.</p>
     @endif

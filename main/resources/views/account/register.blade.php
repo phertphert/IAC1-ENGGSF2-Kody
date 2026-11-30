@@ -48,7 +48,7 @@
     <div class="auth-divider" aria-hidden="true"><span>or</span></div>
     <form method="post" action="{{ route('google.register.start') }}" class="account-form auth-oauth-form">
         @csrf
-        <button type="submit" class="button button-secondary auth-oauth-button">Continue with Google</button>
+        <button type="submit" class="button google-oauth-button auth-oauth-button"><x-google-mark /><span>Continue with Google</span></button>
     </form>
     <p class="field-hint auth-oauth-note">Already registered with email? Sign in with your password, then open <strong>Your profile → Manage Google sign-in</strong> to connect Google.</p>
 @endif
