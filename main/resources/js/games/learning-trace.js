@@ -21,7 +21,7 @@ export function arcadeTrace(game, program, evaluate) {
         frames.push({ state: result.state, index, explanation: result.error ?? result.output.at(-1) ?? 'State updated.' });
         if (result.error) break;
     }
-    return { initial, frames, message: frames.length ? 'Preview only. Use Run to submit your program.' : 'Add an instruction to begin.' };
+    return { initial, frames, message: frames.length ? 'Preview only. Use Run to submit your pseudocode.' : 'Add an instruction to begin.' };
 }
 
 export function stateText(game, state) {
@@ -60,9 +60,9 @@ export function mountLearningTrace(root, game, getProgram, buildTrace, render, i
     heading.textContent = 'Step through';
     panel.append(heading);
     const source = root.querySelector('[data-readable-program]');
-    const state = document.createElement('pre'); state.className = 'trace-state'; state.tabIndex = 0; state.setAttribute('aria-label', 'Program state');
+    const state = document.createElement('pre'); state.className = 'trace-state'; state.tabIndex = 0; state.setAttribute('aria-label', 'Pseudocode state');
     const statePanel = document.createElement('details');
-    const stateSummary = document.createElement('summary'); stateSummary.textContent = 'Program state'; statePanel.append(stateSummary, state);
+    const stateSummary = document.createElement('summary'); stateSummary.textContent = 'Pseudocode state'; statePanel.append(stateSummary, state);
 
     const status = document.createElement('p'); status.className = 'field-hint trace-status-line'; status.setAttribute('role', 'status'); status.tabIndex = 0;
     const diffCard = document.createElement('div'); diffCard.className = 'trace-diff-card'; diffCard.hidden = true;

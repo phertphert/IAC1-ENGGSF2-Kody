@@ -21,7 +21,7 @@ for (const template of ['pixel-studio', 'number-machine', 'sort-lab', 'terminal-
         const instance = JSON.parse(await game.getAttribute('data-arcade-game'));
         const task = tasks[instance.assessment.id];
         await game.getByText('Edit text', { exact: true }).click();
-        await game.getByLabel('Your program', { exact: true }).fill(task.reference.program.map(command => readableInstruction(template, command)).join('\n'));
+        await game.getByLabel('Your pseudocode', { exact: true }).fill(task.reference.program.map(command => readableInstruction(template, command)).join('\n'));
         await game.getByRole('button', { name: 'Run', exact: true }).click();
         await expect(game.locator('[data-execution-label]')).toHaveText('Goal reached');
         await expect(game.locator('[data-concept-check]')).toBeVisible();

@@ -123,7 +123,7 @@ test('the arcade shows one title and keeps Run reachable in the program pane @cr
         await page.setViewportSize({ width, height });
         await page.goto('/playground?game=number-machine');
         await expect(page.getByRole('heading', { name: 'Calibrate the power supply', exact: true })).toHaveCount(1);
-        const controls = page.getByRole('region', { name: 'Instructions and program' });
+        const controls = page.getByRole('region', { name: 'Instructions and pseudocode' });
         const firstCommand = controls.locator('[data-add-command="add 3"]');
         await expect(firstCommand).toBeVisible();
         await firstCommand.scrollIntoViewIfNeeded();
@@ -134,7 +134,7 @@ test('the arcade shows one title and keeps Run reachable in the program pane @cr
         await page.screenshot({ path: testInfo.outputPath(`arcade-${width}.png`) });
         const runBefore = await run.boundingBox();
         await run.click();
-        const result = controls.getByRole('status', { name: 'Program output' });
+        const result = controls.getByRole('status', { name: 'Pseudocode output' });
         await expect(page.locator('[data-arcade-game]')).toHaveAttribute('data-play-state', 'retry');
         await expect(result).toBeFocused();
         await expect(result).toBeInViewport({ ratio: .98 });

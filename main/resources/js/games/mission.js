@@ -50,7 +50,7 @@ export function mountMission(root, game) {
     const meter = doc.createElement('progress'); meter.setAttribute('aria-label', 'Preview matches the target');
     status.append(label, meter); heading.after(status);
     const flow = doc.createElement('ol'); flow.className = 'mission-flow'; flow.setAttribute('aria-label', 'Learning steps');
-    for (const text of ['Build a program', 'Run and inspect', 'Explain the idea']) {
+    for (const text of ['Build pseudocode', 'Run and inspect', 'Explain the idea']) {
         const item = doc.createElement('li'); item.textContent = text; flow.append(item);
     }
     root.querySelector('.lesson-briefing').after(flow);

@@ -137,7 +137,7 @@ for (const [template, program, answer] of [
         await page.locator('.program-arrange > summary').click();
         await page.locator('[data-arcade-code]').fill(program);
         await page.locator('[data-arcade-run]').click();
-        await expect(page.locator('[data-arcade-output]')).toContainText('Program complete');
+        await expect(page.locator('[data-arcade-output]')).toContainText('Pseudocode complete');
         await expect(page.locator('[data-game-result]')).toBeHidden();
         await page.getByRole('radio', { name: answer, exact: true }).check();
         await page.getByRole('button', { name: 'Check answer', exact: true }).click();
@@ -221,7 +221,7 @@ test('practice arcade fills wide layouts and result dialogs remain usable on mob
     await audit(page);
     await dialog.locator('[data-result-return]').click();
     await expect(game.locator('[data-arcade-run]')).toBeFocused();
-    await expect(game.locator('[data-arcade-output]')).toContainText(/program complete/i);
+    await expect(game.locator('[data-arcade-output]')).toContainText(/pseudocode complete/i);
     await game.getByText('Edit text', { exact: true }).click();
     await expect(game.locator('[data-arcade-code]')).toHaveValue('add 3\nmultiply 2\nsubtract 1\nmultiply 2');
     await game.locator('[data-arcade-code]').fill('subtract 1');

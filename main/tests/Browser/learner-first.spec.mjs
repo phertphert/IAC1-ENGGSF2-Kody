@@ -51,12 +51,12 @@ test('constrained practice checks answers without replay and clears them after p
     const playback = game.locator('[data-arcade-preview-status]');
     await expect(game.locator('.activity-goal')).toContainText('at most 4 instructions');
     await game.locator('.program-arrange summary').click();
-    await game.getByLabel('Your program', { exact: true }).fill('add 16');
+    await game.getByLabel('Your pseudocode', { exact: true }).fill('add 16');
     await game.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(game.locator('[data-arcade-output]')).toContainText('provided for this task');
     await expect(page.locator('[data-game-result]')).not.toBeVisible();
     await game.getByText('Edit text', { exact: true }).click();
-    await game.getByLabel('Your program', { exact: true }).fill('add 3\nmultiply 2\nsubtract 1\nmultiply 2');
+    await game.getByLabel('Your pseudocode', { exact: true }).fill('add 3\nmultiply 2\nsubtract 1\nmultiply 2');
     await game.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(game.locator('[data-concept-check]')).toBeVisible();
     await expect(game).toHaveAttribute('data-play-state', 'checking');
@@ -68,11 +68,11 @@ test('constrained practice checks answers without replay and clears them after p
     await expectNoPlayback(playback, 'Running step');
     // A changed program must be run again and must not inherit its old answer.
     await game.getByText('Edit text', { exact: true }).click();
-    await game.getByLabel('Your program', { exact: true }).fill('add 3\nmultiply 2\nmultiply 2\nsubtract 1');
+    await game.getByLabel('Your pseudocode', { exact: true }).fill('add 3\nmultiply 2\nmultiply 2\nsubtract 1');
     await expect(game.locator('[data-concept-check]')).toBeHidden();
     await expect(game.locator('[data-concept-check] input:checked')).toHaveCount(0);
     await expect(game.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
-    await game.getByLabel('Your program', { exact: true }).fill('add 3\nmultiply 2\nsubtract 1\nmultiply 2');
+    await game.getByLabel('Your pseudocode', { exact: true }).fill('add 3\nmultiply 2\nsubtract 1\nmultiply 2');
     await game.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(game.locator('[data-concept-check]')).toBeVisible();
     await recordPlayback(playback);
@@ -109,7 +109,7 @@ test('guided command references match the instructions accepted by each task', a
         expect(await choices.evaluateAll(items => items.map(button => button.dataset.addCommand))).toEqual(allowed);
         if (template === 'number-machine') await page.screenshot({ path: 'storage/app/browser-results/task-command-reference.png', fullPage: true });
         await game.locator('.program-arrange summary').click();
-        await game.getByLabel('Your program', { exact: true }).fill(forbidden);
+        await game.getByLabel('Your pseudocode', { exact: true }).fill(forbidden);
         await game.getByRole('button', { name: 'Run', exact: true }).click();
         await expect(game.locator('[data-arcade-output]')).toContainText('provided for this task');
     }

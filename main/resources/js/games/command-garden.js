@@ -37,8 +37,8 @@ export function runProgram(instance, program, { repeat = false, conditional = fa
     const crystals = new Set(instance.crystals.map(key));
     const trace = [];
     const result = (success, message, blocked = null) => ({ success, message, trace, position, crystals: [...crystals], blocked });
-    if (!Array.isArray(program) || program.length === 0) return result(false, 'Add a move, then run your program.');
-    if (program.length > instance.maxCommands || program.some((command) => !Object.hasOwn(moves, command))) return result(false, 'This program has too many steps or an unknown instruction.');
+    if (!Array.isArray(program) || program.length === 0) return result(false, 'Add a move, then run your pseudocode.');
+    if (program.length > instance.maxCommands || program.some((command) => !Object.hasOwn(moves, command))) return result(false, 'This pseudocode has too many steps or an unknown instruction.');
     const ruleError = programRuleError(instance, program);
     if (ruleError) return result(false, ruleError);
     if (instance.mode === 'loop' && !repeat) return result(false, 'Try repeating your pattern twice. That’s what a loop does.');
@@ -55,7 +55,7 @@ export function runProgram(instance, program, { repeat = false, conditional = fa
             trace.push({ position: [...position], crystals: [...crystals], index, before, cycle: cycle + 1, crystalHere });
         }
     }
-    if (key(position) !== key(instance.goal)) return result(false, 'The program ends before the flag. Check its final position and remaining moves.');
+    if (key(position) !== key(instance.goal)) return result(false, 'The pseudocode ends before the flag. Check its final position and remaining moves.');
     if (crystals.size > 0) return result(false, 'Crystals remain. Enable the collection rule and make sure your route visits them.');
     return result(true, 'Goal reached.');
 }
@@ -171,7 +171,7 @@ export function mountGarden(root) {
             actor.className = `tile-actor${isKody ? ' garden-kody' : ''}`;
             if (isKody && facing) actor.dataset.facing = facing;
             else delete actor.dataset.facing;
-            actor.replaceChildren(); if (!isKody && (key(point) === key(instance.goal) || crystals.includes(key(point)))) actor.append(createIcon(document, key(point) === key(instance.goal) ? 'flag' : 'crystal'));
+            actor.replaceChildren();
             tile.classList.toggle('goal-tile', key(point) === key(instance.goal));
             tile.classList.toggle('crystal-tile', crystals.includes(key(point)));
             tile.classList.toggle('occupied-tile', isKody);
@@ -243,14 +243,14 @@ export function mountGarden(root) {
         root.querySelector('[data-execution-label]').textContent = 'Not run';
         success.hidden = true;
         liveBranchChip.hidden = true;
-        feedback.textContent = instance.repair ? 'Run the current program to check the goal.' : program.length ? 'Program changed. Run to check the goal.' : 'Add moves, then run your program.';
+        feedback.textContent = instance.repair ? 'Run the current pseudocode to check the goal.' : program.length ? 'Pseudocode changed. Run to check the goal.' : 'Add moves, then run your pseudocode.';
         renderProgram();
         inspector?.refresh();
         renderBoard();
         tiles.forEach(({ tile }) => tile.classList.remove('visited-tile'));
     };
     root.querySelectorAll('[data-game-repeat], [data-game-conditional]').forEach(input => input.addEventListener('change', () => {
-        if (!running) { changed(); feedback.textContent = 'Rule updated. Run your program to test it.'; }
+        if (!running) { changed(); feedback.textContent = 'Rule updated. Run your pseudocode to test it.'; }
     }));
     const editStep = (action) => {
         if (running || instance.repair || selected < 0) return;
@@ -260,14 +260,14 @@ export function mountGarden(root) {
             if (destination < 0 || destination >= program.length) return;
             [program[selected], program[destination]] = [program[destination], program[selected]]; selected = destination;
         }
-        changed(); programTrack.querySelectorAll('.program-step')[selected]?.focus(); feedback.textContent = 'Program updated. Run it to test your idea.';
+        changed(); programTrack.querySelectorAll('.program-step')[selected]?.focus(); feedback.textContent = 'Pseudocode updated. Run it to test your idea.';
     };
     earlier?.addEventListener('click', () => editStep('earlier'));
     later?.addEventListener('click', () => editStep('later'));
     remove?.addEventListener('click', () => editStep('remove'));
     const addMove = (command) => {
         if (running || instance.repair) return;
-        if (program.length >= instance.maxCommands) { feedback.textContent = `Keep it to ${instance.maxCommands} instructions. Undo a step to change your program.`; return; }
+        if (program.length >= instance.maxCommands) { feedback.textContent = `Keep it to ${instance.maxCommands} instructions. Undo a step to change your pseudocode.`; return; }
         program.push(command); selected = program.length - 1; changed();
         programTrack.scrollTop = programTrack.scrollHeight;
     };
@@ -280,7 +280,7 @@ export function mountGarden(root) {
         program.length = 0; selected = -1;
         root.querySelectorAll('input[type=checkbox]').forEach((input) => { input.checked = false; });
         changed();
-        feedback.textContent = 'A fresh start. Build a new program and give it a try.';
+        feedback.textContent = 'A fresh start. Build new pseudocode and give it a try.';
     });
     root.querySelector('[data-game-hint]').addEventListener('click', () => { feedback.textContent = instance.hint; revealGameFeedback(feedback); });
     root.addEventListener('keydown', (event) => {
@@ -339,7 +339,7 @@ export function mountGarden(root) {
             } else if (result.success && instance.assessment) {
                 success.hidden = true;
                 root.dataset.playState = 'checking';
-                feedback.textContent = 'Program complete. Finish the concept check.';
+                feedback.textContent = 'Pseudocode complete. Finish the concept check.';
             }
             progress.textContent = `${program.length} / ${instance.maxCommands} instructions`;
         } finally {

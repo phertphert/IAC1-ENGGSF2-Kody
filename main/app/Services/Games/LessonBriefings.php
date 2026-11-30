@@ -11,7 +11,7 @@ class LessonBriefings
             unset($base['assessment']);
 
             return array_replace($this->for($base), ['task' => $game['instructions'], 'outcome' => $game['learningIdea'],
-                'success' => 'Complete the program and concept check.']);
+                'success' => 'Complete the pseudocode and concept check.']);
         }
         if ($game['template'] === 'choice-quiz' && isset($game['briefing'])) {
             return $game['briefing'];
@@ -38,7 +38,7 @@ class LessonBriefings
             'terminal-quest' => ['Explain a command and its arguments while inspecting and copying data.', 'ls lists virtual files; cat NAME reads one; cp SOURCE DESTINATION copies its contents. This is a bounded simulator, not your computer or a general shell.', 'Different example: cat example.txt inspects a virtual file; cp example.txt copy.txt creates a copy. Names alone do not prove which content a file contains.', 'Create '.$scenario['destination'].' with the requested contents, then inspect that destination using cat.', 'The destination must have the requested contents and the last successful inspection must verify it.'],
             'logic-switchboard' => ['Evaluate a Boolean expression and relate inputs to its truth value.', 'AND needs all inputs true; OR needs at least one; XOR is true for an odd number of true inputs. FLIP negates one input.', 'Different example: TRUE AND FALSE is FALSE; TRUE XOR TRUE is FALSE. Flipping a switch changes the expression inputs.', 'Set the '.$scenario['gate'].' gate output to '.($scenario['target'] ? 'TRUE' : 'FALSE').'.', 'The final Boolean output must match the target; intermediate lamp changes do not complete the task.'],
             'string-forge' => ['Predict how a sequence of text transformations changes a string.', 'UPPER/LOWER change case, REVERSE reverses characters, TRIM removes outer spaces, and APPEND adds literal text. Case and order matter.', 'Different example: "  abc  " becomes "cba" after TRIM then REVERSE. APPEND("_ok") would then give "cba_ok".', 'Transform the starting text into the exact target text.', 'All final characters, spaces and letter case must match the target.'],
-            'memory-trail' => ['Trace stack operations using last-in, first-out state.', 'The rightmost value is TOP. PUSH adds a value, POP removes TOP, DUPLICATE copies TOP, and SWAP exchanges the top two. Capacity is six.', 'Different example: [2,5] becomes [2] after POP; PUSH(7) then gives [2,7]. Popping an empty stack is invalid.', 'Build the target stack without exceeding capacity or using invalid operations.', 'The complete stack must match the target, from bottom to top.'],
+            'memory-trail' => ['Trace stack operations using last-in, first-out state.', 'The top value is TOP. PUSH adds a value, POP removes TOP, DUPLICATE copies TOP, and SWAP exchanges the top two. Capacity is six.', 'Different example: [2,5] becomes [2] after POP; PUSH(7) then gives [2,7]. Popping an empty stack is invalid.', 'Build the target stack without exceeding capacity or using invalid operations.', 'The complete stack must match the target, from bottom to top.'],
             default => ['Read and predict a program state.', 'Read each instruction in order and check the notation or language named in the question.', 'Different example: x starts at 2; adding 1 makes x equal 3.', 'Answer the practice questions and investigate their explanations.', 'Every answer must satisfy the saved quiz key. Practice keys are formative feedback, not a secure examination.'],
         };
 
