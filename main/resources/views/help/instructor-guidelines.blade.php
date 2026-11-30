@@ -97,8 +97,10 @@
 
     <div class="guidelines-cta">
         @auth
-            @if(auth()->user()->account_role === \App\Enums\Role::Learner || auth()->user()->account_role === \App\Enums\Role::Instructor)
-                <a class="button button-play" href="{{ route('instructor-application.show') }}">Go to Instructor application</a>
+            @if(in_array(auth()->user()->account_role, [\App\Enums\Role::Learner, \App\Enums\Role::Contributor], true) || auth()->user()->hasScheduledInstructorReview())
+                <a class="button button-play" href="{{ route('instructor-application.create') }}">Go to Instructor application</a>
+            @elseif(auth()->user()->account_role === \App\Enums\Role::Instructor)
+                <a class="button button-play" href="{{ route('creator-profile.edit') }}#qualifications-badge">Upload or manage credentials</a>
             @endif
         @else
             <a class="button button-play" href="{{ route('register', ['role' => 'educator']) }}">Register as an educator</a>

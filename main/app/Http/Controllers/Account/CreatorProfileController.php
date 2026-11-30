@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Account;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\SaveCreatorProfileRequest;
+use App\Http\Requests\Account\UploadInstructorCredentialsRequest;
 use App\Models\CodingChallenge;
+use App\Models\InstructorApplication;
 use App\Models\LearningCourse;
 use App\Models\LearningModule;
 use App\Models\User;
 use App\Services\Account\CreatorProfiles;
 use App\Services\Account\CredentialDocuments;
 use App\Services\Account\CurrentAccountSession;
+use App\Services\Account\InstructorApplications;
 use App\Services\Administration\AuditRecorder;
 use App\Services\Administration\CreatorBadges;
 use Illuminate\Http\RedirectResponse;
@@ -84,8 +87,24 @@ class CreatorProfileController extends Controller
         $badgeRequest = DB::table('creator_badge_requests')->where('user_id', $user->id)->where('role', $user->account_role->value)->whereNull('resolved_at')->first();
         $proof = in_array($user->account_role, [Role::Instructor, Role::Contributor], true) ? $badges->proof($user) : null;
         $documentAvailable = $proof !== null && $documents->available($proof);
+        $instructorApplication = $user->account_role === Role::Instructor
+            ? InstructorApplication::where('user_id', $user->id)->first(['id', 'institution_name', 'specialization', 'verification_status', 'verification_notes', 'record_version'])
+            : null;
 
-        return response()->view('creators.edit', compact('profile', 'socials', 'badgeRequest', 'proof', 'documentAvailable'))->header('Cache-Control', 'no-store, private');
+        return response()->view('creators.edit', compact('profile', 'socials', 'badgeRequest', 'proof', 'documentAvailable', 'instructorApplication'))->header('Cache-Control', 'no-store, private');
+    }
+
+    public function uploadCredentials(UploadInstructorCredentialsRequest $request, InstructorApplications $applications): RedirectResponse
+    {
+        $applications->uploadForInstructor(
+            $request->user(),
+            $request->session()->getId(),
+            $request->validated(),
+            $request->file('credential_document')
+        );
+
+        return redirect()->to(route('creator-profile.edit').'#qualifications-badge')
+            ->with('status', 'Supporting credentials uploaded. Staff will review your private document; once approved, you can request a qualifications badge.');
     }
 
     public function requestBadge(Request $request): RedirectResponse

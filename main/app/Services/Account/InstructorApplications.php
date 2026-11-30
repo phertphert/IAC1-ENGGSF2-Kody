@@ -75,20 +75,90 @@ class InstructorApplications
                     ['version' => $application->record_version]);
             });
         } catch (Throwable $exception) {
-            if (is_string($path)) {
-                try {
-                    if (! Storage::disk($disk)->delete($path)) {
-                        Log::warning('Instructor credential cleanup failed.');
-                    }
-                } catch (Throwable) {
-                    Log::warning('Instructor credential cleanup failed.');
-                }
-            }
+            $this->cleanupUploadedFile($disk, $path);
             if ($exception instanceof QueryException) {
                 Log::error('Instructor application write failed.', ['sqlstate' => $exception->getCode()]);
                 throw new RuntimeException('Your application could not be saved. Please try again.');
             }
             throw $exception;
+        }
+    }
+
+    public function uploadForInstructor(User $actor, string $sessionId, array $data, UploadedFile $credential): void
+    {
+        app(CredentialDocuments::class)->validateUpload($credential);
+        $disk = config('account.credentials.disk');
+        $path = null;
+        try {
+            if ($disk === 'public' || config('filesystems.disks.'.$disk.'.visibility') === 'public') {
+                throw new LogicException('Instructor credentials require private storage.');
+            }
+            $path = Storage::disk($disk)->putFile('instructor-credentials', $credential, ['visibility' => 'private']);
+            if (! is_string($path)) {
+                throw new RuntimeException('Credentials could not be stored.');
+            }
+            DB::transaction(function () use ($actor, $sessionId, $data, $disk, $path): void {
+                $user = User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
+                app(CurrentAccountSession::class)->assert($user, $sessionId);
+                if ($user->account_role !== Role::Instructor) {
+                    throw new AuthorizationException('Only Instructors can upload or refresh Instructor supporting credentials.');
+                }
+                $application = InstructorApplication::where('user_id', $user->id)->lockForUpdate()->first();
+                if (($application?->record_version ?? 0) !== (int) $data['record_version']
+                    || ($application !== null && $application->verification_status === 'Pending')) {
+                    throw ValidationException::withMessages(['record_version' => 'Your supporting credentials changed or are already awaiting staff review. Reload the page.']);
+                }
+                if ($application !== null && ! DB::table('instructor_application_versions')->where('instructor_application_id', $application->id)->exists()) {
+                    $this->snapshot($application);
+                }
+                app(CurrentAccountSession::class)->assert($user, $sessionId);
+                $attributes = [
+                    'institution_name' => $data['institution_name'],
+                    'specialization' => $data['specialization'],
+                    'credential_disk' => $disk,
+                    'credential_path' => $path,
+                    'verification_status' => 'Pending',
+                    'verification_notes' => null,
+                    'reviewed_by' => null,
+                    'verified_at' => null,
+                    'record_version' => ($application?->record_version ?? 0) + 1,
+                ];
+                if ($application === null) {
+                    $application = InstructorApplication::create(['user_id' => $user->id, ...$attributes]);
+                } else {
+                    $application->update($attributes);
+                }
+                $this->snapshot($application, true);
+                app(AuditRecorder::class)->record(
+                    $user->id,
+                    $user->id,
+                    'instructor_application.credentials_uploaded',
+                    'instructor_application',
+                    (string) $application->id,
+                    ['version' => $application->record_version, 'role' => $user->account_role->value]
+                );
+            });
+        } catch (Throwable $exception) {
+            $this->cleanupUploadedFile($disk, $path);
+            if ($exception instanceof QueryException) {
+                Log::error('Instructor credential upload write failed.', ['sqlstate' => $exception->getCode()]);
+                throw new RuntimeException('Your supporting credentials could not be saved. Please try again.');
+            }
+            throw $exception;
+        }
+    }
+
+    private function cleanupUploadedFile(string $disk, ?string $path): void
+    {
+        if (! is_string($path)) {
+            return;
+        }
+        try {
+            if (! Storage::disk($disk)->delete($path)) {
+                Log::warning('Instructor credential cleanup failed.');
+            }
+        } catch (Throwable) {
+            Log::warning('Instructor credential cleanup failed.');
         }
     }
 }

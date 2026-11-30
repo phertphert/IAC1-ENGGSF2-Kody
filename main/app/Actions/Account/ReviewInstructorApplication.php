@@ -64,8 +64,9 @@ class ReviewInstructorApplication
                 throw ValidationException::withMessages(['decision' => 'Choose a valid decision and provide a reason for rejection.']);
             }
             $renewal = $applicant?->hasScheduledInstructorReview();
+            $existingInstructor = $applicant?->account_role === Role::Instructor;
             if ($decision === 'Approved' && ($applicant === null || $applicant->account_status !== AccountStatus::Active
-                || $applicant->email_verified_at === null || (! $renewal && ! in_array($applicant->account_role, [Role::Learner, Role::Contributor], true)))) {
+                || $applicant->email_verified_at === null || (! $renewal && ! $existingInstructor && ! in_array($applicant->account_role, [Role::Learner, Role::Contributor], true)))) {
                 throw ValidationException::withMessages(['decision' => 'The applicant must have verified active access eligible for Instructor approval.']);
             }
             $previousRole = $applicant->account_role->value;
@@ -76,7 +77,7 @@ class ReviewInstructorApplication
                 'reviewed_by' => $reviewer->id, 'verified_at' => now(), 'record_version' => $version + 1]);
             if ($decision === 'Approved') {
                 $applicant->forceFill(['account_role' => Role::Instructor, 'instructor_review_due_at' => $due])->save();
-                if (! $renewal) {
+                if (! $renewal && ! $existingInstructor) {
                     app(RoleChangeNotices::class)->record($applicant, Role::from($previousRole), 'instructor', $current->id);
                 }
             }

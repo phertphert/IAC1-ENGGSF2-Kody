@@ -75,6 +75,7 @@ Route::get('/creators/{creator}', [CreatorProfileController::class, 'show'])
 Route::middleware(['auth', 'account.session'])->group(function (): void {
     Route::get('/account/public-profile', [CreatorProfileController::class, 'edit'])->name('creator-profile.edit');
     Route::post('/account/public-profile/badge-request', [CreatorProfileController::class, 'requestBadge'])->middleware('throttle:3,60,creator-badge-request:')->name('creator-profile.badge-request');
+    Route::post('/account/public-profile/credentials', [CreatorProfileController::class, 'uploadCredentials'])->middleware('throttle:5,1,creator-credentials:')->name('creator-profile.credentials.store');
     Route::put('/account/public-profile', [CreatorProfileController::class, 'update'])->middleware('throttle:10,1,creator-profile:')->name('creator-profile.update');
     Route::get('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'show'])->whereNumber('creator')->name('creator-badges.show');
     Route::put('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'update'])->whereNumber('creator')->middleware('throttle:6,1,creator-badge:')->name('creator-badges.update');
