@@ -8,6 +8,7 @@ $minorSetting = static function (string $key): ?int {
 
 return [
     'sandbox_enabled' => (bool) env('XENDIT_SANDBOX_ENABLED', false),
+    'presentation_project_ref' => env('KODY_PRESENTATION_SUPABASE_PROJECT_REF'),
     'sandbox_return_url' => env('XENDIT_SANDBOX_RETURN_URL'),
     'enabled' => (bool) env('XENDIT_ENABLED', false),
     'contract_verified' => (bool) env('XENDIT_CONTRACT_VERIFIED', false),

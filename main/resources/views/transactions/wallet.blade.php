@@ -19,10 +19,7 @@
                 @foreach(config('economy.packages') as $slug => $package)
                     <article class="wallet-package wallet-package-{{ $slug }}"><div class="package-identity"><span class="package-tier">{{ ['starter' => 'A small start', 'builder' => 'Keep exploring', 'explorer' => 'Build your library'][$slug] ?? 'Your next lesson' }}</span><div class="package-coins" aria-hidden="true">@for($coin = 0; $coin < min(3, $loop->iteration); $coin++)<x-kody-art name="kodebit" class="package-art" size="56"/>@endfor</div></div><h3>{{ $package['label'] }}</h3><strong><x-kodebits :amount="$package['kodebits']"/></strong><p class="package-price">PHP {{ \App\Support\ExactMoney::decimal($package['price_minor']) }}</p>
                         <p class="field-hint">{{ number_format($package['kodebits'] * 100 / $package['price_minor'], 2) }} KB per PHP</p>
-                        <form class="studio-form" method="post" action="{{ route('wallet.purchase') }}">@csrf<input type="hidden" name="package" value="{{ $slug }}"><input type="hidden" name="confirmation_id" value="{{ $confirmationId }}">@include('transactions.password-confirmation')
-                            <label class="checkbox-label"><input type="checkbox" name="email_receipt" value="1" @checked(old('package') === $slug && old('email_receipt'))> Email me the receipt</label>
-                            <p class="field-hint">Download the receipt anytime after payment is confirmed.</p>
-                            <button class="button button-play">Continue to Xendit</button></form>
+                        <a class="button button-play" href="{{ route('wallet.purchase.review', $slug) }}">Choose {{ $package['label'] }}</a>
                     </article>
                 @endforeach
             </div>

@@ -3,7 +3,7 @@
 One live Kody deployment: Render runs the web service and Laravel background delivery;
 Supabase hosts the PostgreSQL database; Name.com manages `kody.games` DNS; Mailgun sends
 transactional emails from `support@kody.games`. Laravel still owns accounts and authentication.
-The local presentation Compose project is separate and is never run on Render.
+The local presentation Compose project is separate and is never run on Render. For a hosted classroom demonstration, follow the [Render presentation runbook](render-presentation.md).
 
 ## 1. Prepare Supabase PostgreSQL
 
@@ -25,7 +25,7 @@ The local presentation Compose project is separate and is never run on Render.
 This repository includes a root [`render.yaml`](../../render.yaml) Blueprint pre-configured for `kody.games`:
 - **Runtime:** Docker (`main/Dockerfile`, `PORT` auto-injected, health check `/ready`)
 - **Mail transport:** `mailgun-api` (HTTPS port `443` — avoids Render Free's outbound SMTP port `587` block)
-- **Migrations & background queue:** `KODY_AUTO_MIGRATE=true` runs idempotent `migrate --force` and `TowerLevelSeeder` on container boot; `KODY_EMBEDDED_WORKER=true` runs the database queue consumer (`payments,notifications,default`) and minute scheduler inside the web container.
+- **Migrations & background queue:** `KODY_AUTO_MIGRATE=true` runs idempotent `migrate --force` and `TowerLevelSeeder` on container boot; `KODY_EMBEDDED_WORKER=true` runs the database queue consumer (`payments,notifications,default`) and minute scheduler inside the web container. When `JUDGE0_ENABLED=true`, it also starts a separate `code-execution` worker.
 - **HTTPS:** `APP_FORCE_HTTPS=true` ensures generated URLs, verification links, and sandboxed Office preview bundles always use `https://kody.games`.
 - **Storage note:** Render Free uses ephemeral container storage (`local` disk). Private uploaded files (profile pictures, credentials, lesson attachments) work during a live container lifecycle but reset on redeploy until a private S3-compatible bucket is attached.
 

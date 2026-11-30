@@ -8,6 +8,7 @@ use App\Models\LearningCourse;
 use App\Models\LearningModule;
 use App\Models\TowerLevel;
 use App\Models\User;
+use App\Services\Transactions\Xendit\Readiness;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -85,4 +86,62 @@ test('kody:bootstrap-launch fails closed without modifying a conflicting non-Adm
 
     expect($learner->fresh()->account_role)->toBe(Role::Learner)
         ->and(DB::table('audit_events')->where('event', 'production_administrator_bootstrapped')->count())->toBe(0);
+});
+
+function presentationBootstrapOptions(): array
+{
+    return [
+        '--presentation' => true,
+        '--with-catalog' => true,
+        '--admin-email' => 'owner@example.test',
+        '--admin-username' => 'kody_owner',
+        '--curator-email' => 'instructor@example.test',
+        '--curator-username' => 'kody_instructor',
+        '--moderator-email' => 'moderator@example.test',
+        '--contributor-email' => 'contributor@example.test',
+        '--learner-email' => 'learner@example.test',
+    ];
+}
+
+test('presentation bootstrap seeds verified roles, paid practice and private files without resetting credentials', function () {
+    Storage::fake('s3');
+    config(['content-media.disk' => 's3']);
+    $gate = $this->partialMock(Readiness::class, fn ($mock) => $mock->shouldReceive('presentationTarget')->andReturnTrue());
+    $options = presentationBootstrapOptions();
+    $this->artisan('kody:bootstrap-launch', $options)->assertSuccessful();
+
+    foreach (['admin' => Role::Administrator, 'curator' => Role::Instructor, 'moderator' => Role::Moderator,
+        'contributor' => Role::Contributor, 'learner' => Role::Learner] as $slot => $role) {
+        $user = User::where('email', $options['--'.$slot.'-email'])->sole();
+        expect($user->account_role)->toBe($role)
+            ->and($user->account_status)->toBe(AccountStatus::Active)
+            ->and($user->email_verified_at)->not->toBeNull();
+    }
+    $instructor = User::where('email', $options['--curator-email'])->sole();
+    $paid = LearningModule::where('created_by', $instructor->id)->whereHas('publishedRevision', fn ($query) => $query->where('price_kb', 25))->sole();
+    expect($paid->publishedRevision->title)->toBe('Practice: Put instructions in order')
+        ->and(TowerLevel::count())->toBe(80)
+        ->and($gate->presentationDatabaseMarked())->toBeTrue()
+        ->and(Storage::disk('s3')->allFiles())->not->toBeEmpty();
+
+    $hashes = User::orderBy('id')->pluck('password', 'id')->all();
+    $files = Storage::disk('s3')->allFiles();
+    $this->artisan('kody:bootstrap-launch', $options)->assertSuccessful();
+    expect(User::count())->toBe(5)
+        ->and(User::orderBy('id')->pluck('password', 'id')->all())->toBe($hashes)
+        ->and(Storage::disk('s3')->allFiles())->toBe($files)
+        ->and(DB::table('audit_events')->where('event', Readiness::PRESENTATION_MARKER)->count())->toBe(1);
+});
+
+test('presentation bootstrap rolls back roles and marker after an identity conflict', function () {
+    Storage::fake('s3');
+    config(['content-media.disk' => 's3']);
+    $gate = $this->partialMock(Readiness::class, fn ($mock) => $mock->shouldReceive('presentationTarget')->andReturnTrue());
+    $options = presentationBootstrapOptions();
+    $existing = User::factory()->create(['email' => $options['--admin-email'], 'username' => $options['--admin-username'], 'account_role' => Role::Learner]);
+
+    $this->artisan('kody:bootstrap-launch', $options)->assertFailed();
+    expect($gate->presentationDatabaseMarked())->toBeFalse()
+        ->and(User::count())->toBe(1)
+        ->and($existing->fresh()->account_role)->toBe(Role::Learner);
 });

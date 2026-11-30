@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Transactions;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transactions\PurchaseKodeBitsRequest;
+use App\Models\LearningCourse;
 use App\Services\Documents\PdfDocuments;
 use App\Services\Transactions\Payments;
 use App\Services\Transactions\ProviderWebhooks;
@@ -15,9 +16,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PaymentController extends Controller
 {
+    public function review(Request $request, string $package, Readiness $readiness): Response
+    {
+        abort_unless($request->user()->can('viewLearning', LearningCourse::class), 403);
+        $details = config('economy.packages')[$package] ?? null;
+        abort_if($details === null, 404);
+        abort_unless($readiness->checkoutAvailable(), 503, 'Checkout is currently unavailable.');
+
+        $oldConfirmation = $request->old('confirmation_id');
+        $confirmationId = $request->old('package') === $package && Str::isUuid($oldConfirmation)
+            ? $oldConfirmation : (string) Str::uuid();
+        $sandbox = $readiness->sandboxAvailable();
+
+        return response()->view('transactions.purchase-review', compact('package', 'details', 'confirmationId', 'sandbox'))
+            ->header('Cache-Control', 'no-store, private');
+    }
+
     public function purchase(PurchaseKodeBitsRequest $request, Payments $payments): RedirectResponse
     {
         $data = $request->validated();
@@ -30,7 +48,7 @@ class PaymentController extends Controller
     {
         $row = DB::table('payment_purchases')->where('id', $purchase)->where('user_id', $request->user()->id)->firstOrFail();
         abort_unless($row->state === 'Pending' && $row->checkout_url !== null, 409);
-        abort_unless(app(Readiness::class)->checkoutAvailable(), 503, 'Checkout is currently unavailable.');
+        abort_unless($this->canContinueCheckout($row), 503, 'Checkout is currently unavailable.');
 
         return redirect()->away($client->checkout($row->checkout_url))->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer');
     }
@@ -46,9 +64,10 @@ class PaymentController extends Controller
     {
         $row = DB::table('payment_purchases')->where('id', $purchase)->where('user_id', $request->user()->id)->firstOrFail();
 
-        $paymentsReady = app(Readiness::class)->checkoutAvailable();
+        $paymentsReady = $this->canContinueCheckout($row);
+        $sandbox = $this->wasTestPurchase($row);
 
-        return response()->view('transactions.purchase-status', compact('row', 'paymentsReady'))->header('Cache-Control', 'no-store, private');
+        return response()->view('transactions.purchase-status', compact('row', 'paymentsReady', 'sandbox'))->header('Cache-Control', 'no-store, private');
     }
 
     public function status(Request $request, string $purchase): JsonResponse
@@ -57,8 +76,20 @@ class PaymentController extends Controller
 
         return response()->json(['state' => $row->state, 'verified' => $row->lot_id !== null,
             'available' => app(WalletLedger::class)->snapshot($request->user()->id)['available'],
-            'checkout' => app(Readiness::class)->checkoutAvailable() && $row->state === 'Pending' && $row->checkout_url !== null ? route('wallet.checkout', $row->id) : null,
+            'checkout' => $row->state === 'Pending' && $row->checkout_url !== null && $this->canContinueCheckout($row) ? route('wallet.checkout', $row->id) : null,
             'receipt' => $row->lot_id !== null ? route('wallet.receipt', $row->id) : null])->header('Cache-Control', 'no-store, private');
+    }
+
+    private function canContinueCheckout(object $purchase): bool
+    {
+        $readiness = app(Readiness::class);
+
+        return $this->wasTestPurchase($purchase) ? $readiness->sandboxAvailable() : $readiness->available();
+    }
+
+    private function wasTestPurchase(object $purchase): bool
+    {
+        return (json_decode($purchase->fee_schedule, true, flags: JSON_THROW_ON_ERROR)['mode'] ?? null) === 'sandbox';
     }
 
     public function receipt(Request $request, string $purchase): Response
@@ -67,7 +98,7 @@ class PaymentController extends Controller
         $notice = DB::table('financial_deliveries')->where('user_id', $request->user()->id)->where('reference', 'purchase:'.$row->id)->firstOrFail();
         $receipt = ['id' => $notice->id, 'title' => $notice->title, 'details' => json_decode($notice->details, true, flags: JSON_THROW_ON_ERROR),
             'issued_at' => $notice->created_at, 'purchase_reference' => $row->id];
-        $receipt['details']['sandbox'] = (json_decode($row->fee_schedule, true, flags: JSON_THROW_ON_ERROR)['mode'] ?? null) === 'sandbox';
+        $receipt['details']['sandbox'] = $this->wasTestPurchase($row);
         if ($request->boolean('pdf')) {
             return response(app(PdfDocuments::class)->render('transactions.receipt-pdf', compact('receipt')))->withHeaders([
                 'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="kody-receipt-'.$row->id.'.pdf"',

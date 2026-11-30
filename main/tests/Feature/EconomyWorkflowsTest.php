@@ -75,15 +75,22 @@ test('F01 browser purchase requires password confirmation and participant author
     economyProvider();
     $user = moduleAccount(Role::Learner);
     moduleSignIn($this, $user);
-    $this->get(route('wallet.index'))->assertOk()->assertSee('current_password', false);
+    $review = route('wallet.purchase.review', 'starter');
+    $this->get(route('wallet.index'))->assertOk()->assertSee($review)->assertDontSee('name="current_password"', false)->assertDontSee('name="email_receipt"', false);
+    $html = $this->get($review)->assertOk()->assertSee('Total: PHP 100.00')->assertDontSee('Xendit Test Mode')->getContent();
+    expect(substr_count($html, 'name="current_password"'))->toBe(1)
+        ->and(substr_count($html, 'name="email_receipt"'))->toBe(1);
+    $this->get(route('wallet.purchase.review', 'unknown'))->assertNotFound();
     $data = economyConfirm(['package' => 'starter']);
-    $this->post(route('wallet.purchase'), array_replace($data, ['current_password' => 'incorrect']))->assertSessionHasErrors('current_password');
+    $this->from($review)->post(route('wallet.purchase'), array_replace($data, ['current_password' => 'incorrect']))->assertRedirect($review)->assertSessionHasErrors('current_password');
+    $this->get($review)->assertSee($data['confirmation_id']);
     $this->assertDatabaseCount('payment_purchases', 0);
     $this->post(route('wallet.purchase'), $data)->assertRedirect(route('wallet.purchase.show', DB::table('payment_purchases')->where('user_id', $user->id)->value('id')));
     $this->assertDatabaseHas('payment_purchases', ['user_id' => $user->id, 'state' => 'Queued', 'gross_minor' => 10000]);
     expect(app(WalletLedger::class)->snapshot($user->id)['balance'])->toBe(0);
     moduleSignIn($this, moduleAccount(Role::Moderator));
     $this->post(route('wallet.purchase'), economyConfirm(['package' => 'starter']))->assertForbidden();
+    $this->get($review)->assertForbidden();
     $this->assertDatabaseCount('payment_purchases', 1);
 });
 

@@ -111,6 +111,7 @@ Route::middleware(['auth', 'account.session'])->prefix('manage/tower')->name('to
     Route::put('/{level}', [TowerStudioController::class, 'update'])->whereNumber('level')->middleware('throttle:10,1,tower-studio:')->name('update');
 });
 Route::middleware(['auth', 'account.session'])->group(function (): void {
+    Route::get('/wallet/packages/{package}/review', [PaymentController::class, 'review'])->name('wallet.purchase.review');
     Route::post('/wallet/purchases', [PaymentController::class, 'purchase'])->middleware('throttle:5,1,purchase:')->name('wallet.purchase');
     Route::get('/wallet/purchases/{purchase}/checkout', [PaymentController::class, 'checkout'])->whereUuid('purchase')->name('wallet.checkout');
     Route::get('/wallet/purchases/{purchase}', [PaymentController::class, 'show'])->whereUuid('purchase')->name('wallet.purchase.show');
