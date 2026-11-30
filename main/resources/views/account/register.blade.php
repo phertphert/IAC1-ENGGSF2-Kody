@@ -44,6 +44,14 @@
     <p class="form-note">Read how we use your information in the <a href="{{ route('legal.privacy') }}">Privacy notice</a>.</p>
     <button type="submit" class="primary-button">Create account</button>
 </form>
+@if(app(\App\Services\Account\GoogleOAuth::class)->available())
+    <div class="auth-divider" aria-hidden="true"><span>or</span></div>
+    <form method="post" action="{{ route('google.register.start') }}" class="account-form auth-oauth-form">
+        @csrf
+        <button type="submit" class="button button-secondary auth-oauth-button">Continue with Google</button>
+    </form>
+    <p class="field-hint auth-oauth-note">Already registered with email? Sign in with your password, then open <strong>Your profile → Manage Google sign-in</strong> to connect Google.</p>
+@endif
 <p class="secondary-link auth-links">
     <a href="{{ route('login') }}">Already have an account? Sign in</a>
     @unless($forEducator ?? false)

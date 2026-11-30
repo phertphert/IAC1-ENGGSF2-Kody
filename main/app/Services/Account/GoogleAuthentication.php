@@ -2,14 +2,18 @@
 
 namespace App\Services\Account;
 
+use App\Enums\AccountStatus;
+use App\Enums\Role;
 use App\Models\User;
 use App\Services\Administration\AuditRecorder;
 use App\Support\AccountPasswords;
+use App\Support\RegistrationTerms;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -23,15 +27,16 @@ class GoogleAuthentication
         return ['linked' => $identity?->subject_hash !== null, 'identity_version' => $identity?->record_version ?? 0];
     }
 
-    public function start(Request $request, ?array $data = null): RedirectResponse
+    public function start(Request $request, ?array $data = null, string $intent = 'login'): RedirectResponse
     {
-        return DB::transaction(function () use ($request, $data): RedirectResponse {
+        return DB::transaction(function () use ($request, $data, $intent): RedirectResponse {
             $user = $data === null ? null : $this->confirmedAccount($request, $data);
+            $resolvedIntent = $user === null ? ($intent === 'register' ? 'register' : 'login') : 'link';
             $response = app(GoogleOAuth::class)->redirect($request);
             $id = (string) Str::uuid();
             DB::table('google_auth_attempts')->upsert([[
                 'id' => $id, 'session_hash' => hash('sha256', $request->session()->getId()),
-                'state_hash' => hash('sha256', $request->session()->get('state')), 'intent' => $user === null ? 'login' : 'link',
+                'state_hash' => hash('sha256', $request->session()->get('state')), 'intent' => $resolvedIntent,
                 'user_id' => $user?->id, 'profile_version' => $user?->profile_version,
                 'identity_version' => $user === null ? null : $this->state($user)['identity_version'],
                 'expires_at' => now()->addMinutes(5), 'consumed_at' => null, 'created_at' => now(),
@@ -40,6 +45,63 @@ class GoogleAuthentication
 
             return $response;
         });
+    }
+
+    /**
+     * @param  array{subject_hash: string, email: string}  $pending
+     */
+    public function register(array $pending, #[\SensitiveParameter] array $data): User
+    {
+        Validator::make($data, RegistrationTerms::rules())->validate();
+
+        try {
+            return DB::transaction(function () use ($pending, $data): User {
+                if (DB::table('google_identities')->where('subject_hash', $pending['subject_hash'])->exists()) {
+                    throw new RuntimeException('This Google account is already connected to a Kody account.');
+                }
+                if (User::where('email', $pending['email'])->exists()) {
+                    throw new RuntimeException('An account with this email already exists.');
+                }
+
+                $user = new User([
+                    'username' => $data['username'],
+                    'name' => $data['username'],
+                    'first_name' => null,
+                    'last_name' => null,
+                    'email' => $pending['email'],
+                    'password' => $data['password'],
+                ]);
+                $user->forceFill([
+                    'account_role' => Role::Learner,
+                    'account_status' => AccountStatus::Active,
+                    'email_verified_at' => now(),
+                    'terms_version' => RegistrationTerms::VERSION,
+                    'terms_accepted_at' => now(),
+                ])->save();
+
+                DB::table('google_identities')->insert([
+                    'user_id' => $user->id,
+                    'subject_hash' => $pending['subject_hash'],
+                    'record_version' => 1,
+                    'linked_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                app(AuditRecorder::class)->record(
+                    $user->id,
+                    $user->id,
+                    'account.google-registered',
+                    'user',
+                    (string) $user->id,
+                    ['terms_version' => RegistrationTerms::VERSION],
+                );
+
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['username' => 'The username or email is already registered.']);
+        }
     }
 
     public function claim(Request $request): object

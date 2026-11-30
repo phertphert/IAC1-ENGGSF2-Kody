@@ -69,7 +69,20 @@ This idempotently:
 2. Installs all **80 Tower floors** (`TowerLevelSeeder`).
 3. With `--with-catalog`, publishes the curated starter courses, modules, coding challenges, and Help/FAQ articles using Kody's real publishing and review services under a dedicated editorial curator (`kody_curriculum`) reviewed by your Administrator.
 
-## 5. Verify Before Opening Signups
+## 5. Enable Google Sign-In & Registration on `kody.games` (Optional)
+
+1. In **Google Cloud Console → APIs & Services → OAuth consent screen**, configure your External app (`Kody`, support email `support@kody.games`, scopes `openid` and `email`, privacy URL `https://kody.games/privacy/2026-11-30`, terms URL `https://kody.games/terms/2026-11-30`).
+2. Under **Credentials → Create Credentials → OAuth client ID → Web application**:
+   - **Authorized JavaScript origins:** `https://kody.games`
+   - **Authorized redirect URIs:** `https://kody.games/auth/google/callback`
+3. In Render `kody-web` → **Environment**, set:
+   - `GOOGLE_AUTH_ENABLED=true`
+   - `GOOGLE_CLIENT_ID=<your-client-id>`
+   - `GOOGLE_CLIENT_SECRET=<your-client-secret>`
+   - `GOOGLE_REDIRECT_URI=https://kody.games/auth/google/callback` (must match `APP_URL` scheme & host exactly)
+4. New users can click **Continue with Google** on `/register` (chooses a username, backup Kody password, and accepts Terms). Existing email-only users sign in with their Kody password and open **Your profile → Manage Google sign-in** (`/account/google`) to connect Google safely without automatic email takeover.
+
+## 6. Verify Before Opening Signups
 
 1. Run `php artisan kody:setup-status` — confirms Mailgun HTTPS API, HTTPS URL, and disabled deferred providers without making external calls.
 2. Check `https://kody.games/up`, `https://kody.games/ready`, `https://kody.games/login`, `https://kody.games/terms/2026-11-30`, and `https://kody.games/privacy/2026-11-30`.

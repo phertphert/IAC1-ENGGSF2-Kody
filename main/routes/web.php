@@ -283,6 +283,9 @@ Route::post('/account/creator-application', [InstructorApplicationController::cl
 Route::patch('/account', [ProfileEditingController::class, 'update'])->middleware(['auth', 'account.session', 'throttle:10,1,profile-edit:'])->name('account.update');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::post('/auth/google', [GoogleAuthenticationController::class, 'start'])->middleware(['guest', 'throttle:10,1,google-login:'])->name('google.start');
+Route::post('/auth/google/register', [GoogleAuthenticationController::class, 'startRegister'])->middleware(['guest', 'throttle:10,1,google-register:'])->name('google.register.start');
+Route::get('/register/google', [GoogleAuthenticationController::class, 'showRegister'])->middleware('guest')->name('google.register.form');
+Route::post('/register/google', [GoogleAuthenticationController::class, 'completeRegister'])->middleware(['guest', 'throttle:10,1,google-register-complete:'])->name('google.register.store');
 Route::get('/auth/google/callback', [GoogleAuthenticationController::class, 'callback'])->middleware([GoogleCallbackPrivacy::class, 'throttle:20,1,google-callback:'])->name('google.callback');
 Route::middleware(['auth', 'account.session'])->group(function (): void {
     Route::get('/account/google', [GoogleAuthenticationController::class, 'show'])->name('account.google');

@@ -44,6 +44,14 @@ class GoogleOAuth
 
     public function identity(Request $request): string
     {
+        return $this->profile($request)['subject_hash'];
+    }
+
+    /**
+     * @return array{subject_hash: string, email: string}
+     */
+    public function profile(Request $request): array
+    {
         try {
             $identity = $this->provider($request)->user();
             $subject = $identity->getId();
@@ -54,7 +62,10 @@ class GoogleOAuth
                 throw new RuntimeException('Invalid Google identity.');
             }
 
-            return hash('sha256', "google\0".$subject);
+            return [
+                'subject_hash' => hash('sha256', "google\0".$subject),
+                'email' => mb_strtolower(trim($email)),
+            ];
         } catch (Throwable) {
             // Provider exceptions can contain authorization codes, bearer tokens and response bodies.
             throw new RuntimeException('Google sign-in could not be verified. Start again.');

@@ -7,6 +7,7 @@ use App\Services\Account\AccountSecurity;
 use App\Services\Account\GoogleAuthentication;
 use App\Services\Account\GoogleOAuth;
 use App\Services\Administration\AuditRecorder;
+use App\Support\RegistrationTerms;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -343,3 +344,90 @@ test('A03 database constraints reject malformed Google identity and OAuth owners
         }
     }))->toThrow(QueryException::class);
 })->with(['identity', 'attempt']);
+
+test('A01 A03 a new learner can register with Google, accept terms, and sign in directly to onboarding', function () {
+    [$history] = googleProviderResponses(['sub' => 'google-new-user', 'email' => 'newcoder@example.test']);
+    $this->get(route('register'))->assertOk()->assertSee('Continue with Google');
+
+    $this->post(route('google.register.start'))->assertRedirect();
+    googleCallback($this)->assertRedirect(route('google.register.form'))
+        ->assertHeader('Referrer-Policy', 'no-referrer');
+    $this->assertGuest();
+
+    $this->get(route('google.register.form'))->assertOk()
+        ->assertSee('newcoder@example.test')
+        ->assertSee('Create account with Google')
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    $this->post(route('google.register.store'), [
+        'username' => 'new_google_coder',
+        'password' => 'StrongGooglePass1!',
+        'password_confirmation' => 'StrongGooglePass1!',
+        'terms_accepted' => '1',
+        'terms_version' => RegistrationTerms::VERSION,
+    ])->assertRedirect(route('home'));
+
+    $user = User::where('email', 'newcoder@example.test')->firstOrFail();
+    $this->assertAuthenticatedAs($user);
+    expect($user->username)->toBe('new_google_coder')
+        ->and($user->account_role)->toBe(Role::Learner)
+        ->and($user->account_status)->toBe(AccountStatus::Active)
+        ->and($user->email_verified_at)->not->toBeNull()
+        ->and($user->terms_version)->toBe(RegistrationTerms::VERSION)
+        ->and($user->tower_onboarding_pending)->toBeTrue()
+        ->and(DB::table('google_identities')->where('user_id', $user->id)->value('subject_hash'))->toBe(hash('sha256', "google\0google-new-user"))
+        ->and(session('google_pending_registration'))->toBeNull()
+        ->and(count($history))->toBe(2);
+    $this->assertDatabaseHas('audit_events', ['event' => 'account.google-registered', 'subject_user_id' => $user->id]);
+});
+
+test('A01 A03 Google registration rejects existing email-only accounts without auto-linking, while password-confirmed linking works', function () {
+    $existing = User::factory()->create(['email' => 'emailonly@example.test']);
+    googleProviderResponses(['sub' => 'google-existing-email', 'email' => 'emailonly@example.test']);
+
+    $this->post(route('google.register.start'))->assertRedirect();
+    googleCallback($this)->assertRedirect(route('login'))
+        ->assertSessionHas('status', fn (string $message) => str_contains($message, 'Manage Google sign-in'));
+    $this->assertGuest();
+    expect(User::count())->toBe(1)->and(DB::table('google_identities')->count())->toBe(0);
+
+    // Email-only user signs in with password, links Google from /account/google, then signs in with Google.
+    googleProviderResponses(['sub' => 'google-existing-email', 'email' => 'emailonly@example.test']);
+    moduleSignIn($this, $existing);
+    $this->post(route('google.link'), googleLinkData($existing))->assertRedirect();
+    googleCallback($this)->assertRedirect(route('login'));
+    $this->assertGuest();
+
+    googleProviderResponses(['sub' => 'google-existing-email', 'email' => 'emailonly@example.test']);
+    $this->post(route('google.start'))->assertRedirect();
+    googleCallback($this)->assertRedirect(route('home'));
+    $this->assertAuthenticatedAs($existing);
+});
+
+test('A01 A03 Google registration requires valid pending session, terms acceptance, and rejects prohibited fields', function () {
+    $this->get(route('google.register.form'))->assertRedirect(route('register'));
+
+    googleProviderResponses(['sub' => 'google-terms-check', 'email' => 'termsuser@example.test']);
+    $this->post(route('google.register.start'))->assertRedirect();
+    googleCallback($this)->assertRedirect(route('google.register.form'));
+
+    $this->postJson(route('google.register.store'), [
+        'username' => 'terms_google_user',
+        'password' => 'StrongGooglePass1!',
+        'password_confirmation' => 'StrongGooglePass1!',
+        'terms_accepted' => false,
+        'terms_version' => RegistrationTerms::VERSION,
+    ])->assertUnprocessable();
+
+    $this->postJson(route('google.register.store'), [
+        'username' => 'terms_google_user',
+        'email' => 'spoofed@example.test',
+        'password' => 'StrongGooglePass1!',
+        'password_confirmation' => 'StrongGooglePass1!',
+        'terms_accepted' => '1',
+        'terms_version' => RegistrationTerms::VERSION,
+    ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+    $this->assertDatabaseCount('users', 0);
+    $this->assertDatabaseCount('google_identities', 0);
+});
