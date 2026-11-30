@@ -21,7 +21,7 @@
     <input type="hidden" name="terms_version" value="{{ \App\Support\RegistrationTerms::VERSION }}">
     <label class="checkbox-row terms-agreement" for="terms_accepted"><input id="terms_accepted" type="checkbox" name="terms_accepted" value="1" required> <span>I agree to the <a href="{{ route('legal.terms') }}">Terms and conditions</a>.</span></label>
     <p class="form-note">Read how we use your information in the <a href="{{ route('legal.privacy') }}">Privacy notice</a>.</p>
-    <button type="submit" class="primary-button">Create account with Google</button>
+    <button type="submit" class="button google-oauth-button"><x-google-mark /><span>Create account with Google</span></button>
 </form>
 <p class="secondary-link auth-links">
     <a href="{{ route('register') }}">Use a different email instead</a>

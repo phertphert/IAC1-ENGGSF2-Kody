@@ -12,7 +12,11 @@
             <input type="hidden" name="profile_version" value="{{ auth()->user()->profile_version }}">
             <input type="hidden" name="identity_version" value="{{ $identity['identity_version'] }}">
             <label>Current Kody password<input type="password" name="current_password" autocomplete="current-password" maxlength="1024" required></label>
-            <button type="submit" class="primary-button">{{ $identity['linked'] ? 'Unlink Google account' : 'Choose your Google account' }}</button>
+            @if($identity['linked'])
+                <button type="submit" class="primary-button">Unlink Google account</button>
+            @else
+                <button type="submit" class="button google-oauth-button"><x-google-mark /><span>Choose your Google account</span></button>
+            @endif
         </form>
     @else
         <p>Google sign-in is coming soon. Continue using your Kody password.</p>
