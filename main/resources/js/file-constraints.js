@@ -64,6 +64,8 @@ export function validateFileSelection(files, {
 
 export function mountFileConstraints(doc) {
     doc.querySelectorAll('input[type="file"][data-file-constraints]').forEach(input => {
+        if (input.dataset.fileConstraintsMounted === '1') return;
+        input.dataset.fileConstraintsMounted = '1';
         const scope = input.closest('label') || input.parentElement;
         const feedback = input.form?.querySelector(`[data-file-feedback="${input.name}"]`)
             || scope?.querySelector('[data-file-feedback]')

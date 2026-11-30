@@ -6,4 +6,6 @@ return [
     // Exact hostnames, without scheme or port; never accept host input as a regex.
     'allowed_hosts' => array_map(fn (string $host): string => '^'.preg_quote($host, '/').'$',
         array_filter(array_map('trim', explode(',', (string) (env('APP_ALLOWED_HOSTS') ?: (parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost')))))),
+    // Enable behind managed TLS proxies (such as Render) where APP_URL is HTTPS.
+    'force_https' => (bool) env('APP_FORCE_HTTPS', false),
 ];

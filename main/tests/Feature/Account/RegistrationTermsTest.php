@@ -31,10 +31,16 @@ test('A01 terms are public and registration asks for an unchecked agreement', fu
 });
 
 test('A01 current and archived policies link to their matching versions', function () {
-    $this->get(route('legal.terms'))->assertOk()->assertSee('KodeBits')->assertSee('reverification')
-        ->assertSee('href="'.route('legal.privacy').'"', false);
-    $this->get(route('legal.privacy'))->assertOk()->assertSee('Private verification documents')
-        ->assertSee('href="'.route('legal.terms').'"', false);
+    $this->get(route('legal.terms'))->assertOk()->assertSee('KodeBits')->assertSee('reverification')->assertSee('kody.games')
+        ->assertSee('href="'.route('legal.privacy').'"', false)
+        ->assertSee('href="'.route('legal.terms.2026-11-29').'"', false);
+    $this->get(route('legal.privacy'))->assertOk()->assertSee('Private verification documents')->assertSee('Render')->assertSee('Supabase')->assertSee('Mailgun')
+        ->assertSee('href="'.route('legal.terms').'"', false)
+        ->assertSee('href="'.route('legal.privacy.2026-11-29').'"', false);
+    $this->get('/terms/2026-11-29')->assertOk()
+        ->assertSee('href="'.url('/privacy/2026-11-29').'"', false);
+    $this->get('/privacy/2026-11-29')->assertOk()
+        ->assertSee('href="'.url('/terms/2026-11-29').'"', false);
     $this->get('/terms/2026-11-18')->assertOk()
         ->assertSee('href="'.url('/privacy/2026-11-18').'"', false);
     $this->get('/privacy/2026-11-18')->assertOk()
@@ -48,7 +54,7 @@ test('A01 registration rejects missing rejected and stale terms without partial 
     $this->assertDatabaseCount('jobs', 0);
 })->with([
     [['terms_accepted' => null]], [['terms_accepted' => false]], [['terms_accepted' => 'no']],
-    [['terms_version' => null]], [['terms_version' => '2026-11-18']],
+    [['terms_version' => null]], [['terms_version' => '2026-11-18']], [['terms_version' => '2026-11-29']],
     [['terms_accepted_at' => '2000-01-01']],
 ]);
 

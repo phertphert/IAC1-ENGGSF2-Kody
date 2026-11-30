@@ -49,7 +49,7 @@
                 <input type="hidden" name="previous_due" value="{{ $application->user->instructor_review_due_at?->timestamp }}">
                 <label>When to require review<select name="timing" required><option value="later" @selected(old('timing') === 'later')>Set a deadline</option><option value="now" @selected(old('timing') === 'now')>Put learner access on hold now</option></select></label>
                 <label>Deadline (for scheduled reviews)<input type="date" name="review_due" min="{{ now()->addDay()->toDateString() }}" value="{{ old('review_due', $application->user->instructor_review_due_at?->utc()->toDateString()) }}"></label>
-                <label class="review-check"><input type="checkbox" name="confirmed" value="1" required> I understand that learners lose access to this instructor?s content when the hold starts.</label>
+                <label class="review-check"><input type="checkbox" name="confirmed" value="1" required> I understand that learners lose access to this instructor’s content when the hold starts.</label>
                 <button type="submit" class="button button-secondary">Save reverification requirement</button>
             </form>
         </details>

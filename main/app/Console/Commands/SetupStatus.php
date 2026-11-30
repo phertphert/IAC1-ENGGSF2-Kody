@@ -17,13 +17,20 @@ class SetupStatus extends Command
     {
         $google = config('services.google');
         $judge = config('judge0');
+        $verificationMailer = (string) config('account.verification.mailer');
+        $mailgunApiReady = $this->present(config('mail.mailers.mailgun-api.domain')) && $this->present(config('mail.mailers.mailgun-api.secret'));
+        $mailgunSmtpReady = $this->present(config('mail.mailers.mailgun.username')) && $this->present(config('mail.mailers.mailgun.password'));
         $rows = [
             ['Google identity', $google['enabled'] ? 'Enabled; live verification required' : 'Disabled',
                 $this->present($google['client_id']) && $this->present($google['client_secret']) && $this->https($google['redirect']) ? 'Config present; verify exact callback and consent' : 'Client credentials and HTTPS callback needed'],
             ['Judge0', $judge['enabled'] ? 'Enabled; provider check required' : 'Disabled',
                 $this->present($judge['rapidapi_key'] ?? null) || $this->present($judge['auth_token'] ?? null) ? 'Credential present; verify compiler IDs and limits' : 'Private provider credentials needed'],
-            ['Mailgun SMTP', config('account.verification.mailer') === 'mailgun' ? 'Selected for verification' : 'Not selected for verification',
-                $this->present(config('mail.mailers.mailgun.username')) && $this->present(config('mail.mailers.mailgun.password')) ? 'Credentials present; verify domain/sender and actual delivery' : 'Private Mailgun SMTP credentials and authenticated domain needed'],
+            ['Mailgun', match ($verificationMailer) {
+                'mailgun-api' => 'HTTPS API selected for verification',
+                'mailgun' => 'SMTP selected for verification',
+                default => 'Not selected for verification',
+            },
+                ($verificationMailer === 'mailgun-api' ? $mailgunApiReady : ($mailgunSmtpReady || $mailgunApiReady)) ? 'Credentials present; verify domain/sender and actual delivery' : 'Private Mailgun credentials and authenticated domain needed'],
             ['Private credentials', config('account.credentials.disk'), 'Verify private storage, staff-only downloads and backup restore'],
             ['Document exports', class_exists(Options::class) && class_exists(Writer::class) ? 'PDF / Excel packages installed' : 'Composer dependencies missing',
                 'Run composer install from the committed lock; ensure writable private report storage'],

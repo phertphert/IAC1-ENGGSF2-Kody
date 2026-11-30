@@ -26,7 +26,7 @@
     <p>Eligible instructors can request a payout of settled sales earnings, which are separate from their personal KodeBit balance. The earnings page shows the applicable share, when earnings become available, and the minimum withdrawal amount. Refunds and disputes can affect settlement. Payouts depend on eligibility, review and provider availability.</p>
 
     <h2>Moderation, privacy and changes</h2>
-    <p>Staff may restrict accounts or withdraw content for safety or rule violations. You can ask for a review through support. The <a href="{{ route('legal.privacy') }}">Privacy notice</a> explains what we use, retain and share, and how to exercise your privacy rights.</p>
+    <p>Staff may restrict accounts or withdraw content for safety or rule violations. You can ask for a review through support. The <a href="{{ route('legal.privacy.2026-11-29') }}">Privacy notice</a> explains what we use, retain and share, and how to exercise your privacy rights.</p>
     <p>Features can change or be interrupted. We publish material changes to these terms in a new dated version and will explain them when requesting new acceptance. We record only the version you actually accept.</p>
 
     <h2>Contact</h2>

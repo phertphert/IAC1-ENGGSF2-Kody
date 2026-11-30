@@ -12,7 +12,7 @@ class SecureAccountMailer
     {
         $mailer = config('account.'.$purpose.'.mailer');
         $transport = config('mail.mailers.'.$mailer.'.transport');
-        if ($transport !== 'smtp' && ! (app()->environment('testing') && $transport === 'array')) {
+        if (! in_array($transport, ['smtp', 'mailgun-api'], true) && ! (app()->environment('testing') && $transport === 'array')) {
             throw new RuntimeException('Account security mail requires a non-logging transport.');
         }
         Mail::mailer($mailer)->to($email)->send($message);
