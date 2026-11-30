@@ -2249,3 +2249,100 @@ body.account-page main.account-shell:not(.account-shell-wide) .account-form .but
         min-height: 20rem;
     }
 }
+
+/* Legal Table of Contents and Instructor Verification Guidelines */
+.legal-toc {
+    margin-block: 1.25rem 1.75rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+}
+.legal-toc h2 {
+    margin: 0 0 .65rem;
+    font-size: 1rem;
+    letter-spacing: .01em;
+}
+.legal-toc ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: .35rem;
+}
+.legal-toc a {
+    display: inline-block;
+    padding-block: .15rem;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.legal-page h2[id] {
+    scroll-margin-top: 5rem;
+}
+.guidelines-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+    margin-block: 1rem 1.25rem;
+}
+.guidelines-card {
+    padding: 1rem 1.15rem;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+.guidelines-card h3 {
+    margin: 0 0 .5rem;
+    font-size: 1.05rem;
+}
+.guidelines-card ul,
+.guidelines-list {
+    margin: .5rem 0 0;
+    padding-inline-start: 1.25rem;
+    display: grid;
+    gap: .45rem;
+}
+.guidelines-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.25rem;
+    margin-block-start: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+}
+.instructor-guidelines-summary {
+    margin-block: 1rem 1.25rem;
+}
+.guidelines-summary-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-block-end: .75rem;
+}
+.guidelines-summary-head h2 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+.guidelines-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem 1.25rem;
+}
+.guidelines-summary-grid ul {
+    margin: .4rem 0 .5rem;
+    padding-inline-start: 1.15rem;
+    display: grid;
+    gap: .3rem;
+    font-size: .9375rem;
+}
+.help-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    margin-block-end: 1rem;
+}

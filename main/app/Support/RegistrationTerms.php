@@ -6,7 +6,7 @@ use Illuminate\Validation\Rule;
 
 class RegistrationTerms
 {
-    public const VERSION = '2026-11-30';
+    public const VERSION = '2026-12-01';
 
     public static function rules(): array
     {

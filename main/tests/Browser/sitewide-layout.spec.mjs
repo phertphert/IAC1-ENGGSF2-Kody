@@ -5,7 +5,7 @@ import { finishSignIn } from './support/sign-in.mjs';
 const routes = {
     guest: [
         '/', '/welcome', '/tower/1', '/playground', '/learn', '/learn/courses', '/challenges',
-        '/help', '/contact', '/terms/2026-11-30', '/privacy/2026-11-30', '/register', '/login', '/recover', '/email/verify',
+        '/help', '/help/instructor-guidelines', '/contact', '/terms/2026-12-01', '/privacy/2026-12-01', '/register', '/login', '/recover', '/email/verify',
     ],
     learner: [
         '/dashboard', '/updates', '/account', '/account/edit', '/account/google', '/account/archive', '/account/delete',

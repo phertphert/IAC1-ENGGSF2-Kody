@@ -75,6 +75,7 @@ Route::get('/creators/{creator}', [CreatorProfileController::class, 'show'])
 Route::middleware(['auth', 'account.session'])->group(function (): void {
     Route::get('/account/public-profile', [CreatorProfileController::class, 'edit'])->name('creator-profile.edit');
     Route::post('/account/public-profile/badge-request', [CreatorProfileController::class, 'requestBadge'])->middleware('throttle:3,60,creator-badge-request:')->name('creator-profile.badge-request');
+    Route::post('/account/public-profile/credentials', [CreatorProfileController::class, 'uploadCredentials'])->middleware('throttle:5,1,creator-credentials:')->name('creator-profile.credentials.store');
     Route::put('/account/public-profile', [CreatorProfileController::class, 'update'])->middleware('throttle:10,1,creator-profile:')->name('creator-profile.update');
     Route::get('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'show'])->whereNumber('creator')->name('creator-badges.show');
     Route::put('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'update'])->whereNumber('creator')->middleware('throttle:6,1,creator-badge:')->name('creator-badges.update');
@@ -88,12 +89,15 @@ Route::middleware(['auth', 'account.session'])->group(function (): void {
         ->middleware('throttle:30,1,role-update-ack:')->name('account.role-update.acknowledge');
 });
 Route::view('/contact', 'contact')->middleware(OptionalAccountSession::class)->name('contact');
+Route::view('/help/instructor-guidelines', 'help.instructor-guidelines')->middleware(OptionalAccountSession::class)->name('help.instructor-guidelines');
 Route::view('/terms/2026-11-18', 'legal.terms-2026-11-18')->middleware(OptionalAccountSession::class)->name('legal.terms.2026-11-18');
 Route::view('/terms/2026-11-29', 'legal.terms-2026-11-29')->middleware(OptionalAccountSession::class)->name('legal.terms.2026-11-29');
-Route::view('/terms/2026-11-30', 'legal.terms-2026-11-30')->middleware(OptionalAccountSession::class)->name('legal.terms');
+Route::view('/terms/2026-11-30', 'legal.terms-2026-11-30')->middleware(OptionalAccountSession::class)->name('legal.terms.2026-11-30');
+Route::view('/terms/2026-12-01', 'legal.terms-2026-12-01')->middleware(OptionalAccountSession::class)->name('legal.terms');
 Route::view('/privacy/2026-11-18', 'legal.privacy-2026-11-18')->middleware(OptionalAccountSession::class)->name('legal.privacy.2026-11-18');
 Route::view('/privacy/2026-11-29', 'legal.privacy-2026-11-29')->middleware(OptionalAccountSession::class)->name('legal.privacy.2026-11-29');
-Route::view('/privacy/2026-11-30', 'legal.privacy-2026-11-30')->middleware(OptionalAccountSession::class)->name('legal.privacy');
+Route::view('/privacy/2026-11-30', 'legal.privacy-2026-11-30')->middleware(OptionalAccountSession::class)->name('legal.privacy.2026-11-30');
+Route::view('/privacy/2026-12-01', 'legal.privacy-2026-12-01')->middleware(OptionalAccountSession::class)->name('legal.privacy');
 Route::middleware(['auth', 'account.session'])->prefix('manage/site')->name('site-management.')->group(function (): void {
     Route::get('/', [SiteManagementController::class, 'index'])->name('index');
     Route::put('/announcement', [SiteManagementController::class, 'update'])->middleware('throttle:6,1,site-announcement:')->name('update');

@@ -1,16 +1,20 @@
 <?php
 
+use App\Actions\Account\ReviewInstructorApplication;
 use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Models\InstructorApplication;
 use App\Models\TowerLevel;
 use App\Models\User;
 use App\Services\Account\InstructorApplications;
+use App\Services\Account\RoleChangeNotices;
 use App\Services\Administration\CreatorBadges;
 use Database\Seeders\TowerLevelSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -217,4 +221,93 @@ test('badge decisions notify creators privately without exposing staff notes and
     $this->get(route('notifications.index'))->assertOk()
         ->assertSee('Qualifications badge active')
         ->assertDontSee($privateNote);
+});
+
+test('seeded or existing instructors can upload supporting credentials and request a qualifications badge once approved', function () {
+    Storage::fake('local');
+    $instructor = moduleAccount(Role::Instructor);
+    moduleSignIn($this, $instructor);
+
+    $this->get(route('creator-profile.edit'))->assertOk()
+        ->assertSee('Upload supporting credentials')
+        ->assertSee(route('creator-profile.credentials.store'), false);
+
+    $uploadPayload = fn (int $version, string $institution = 'State University') => [
+        'record_version' => $version,
+        'institution_name' => $institution,
+        'specialization' => 'Computer Science',
+        'credential_document' => UploadedFile::fake()->createWithContent('faculty-id.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF"),
+        'confirmed' => true,
+    ];
+
+    $this->post(route('creator-profile.credentials.store'), $uploadPayload(0))
+        ->assertRedirect(route('creator-profile.edit').'#qualifications-badge')
+        ->assertSessionHasNoErrors();
+
+    $application = InstructorApplication::sole();
+    expect($application->user_id)->toBe($instructor->id)
+        ->and($application->verification_status)->toBe('Pending')
+        ->and($application->record_version)->toBe(1)
+        ->and($instructor->fresh()->hasCreatorBadge())->toBeFalse();
+    Storage::disk('local')->assertExists($application->credential_path);
+    expect(DB::table('instructor_application_versions')->where('instructor_application_id', $application->id)->count())->toBe(1);
+    expect(DB::table('audit_events')->where('event', 'instructor_application.credentials_uploaded')->count())->toBe(1);
+
+    // Cannot submit a duplicate upload while pending.
+    $this->postJson(route('creator-profile.credentials.store'), $uploadPayload(1))->assertUnprocessable();
+    $this->get(route('creator-profile.edit'))->assertOk()
+        ->assertSee('Supporting credentials awaiting staff review');
+
+    // Staff approves the existing instructor's credentials without firing a duplicate role-promotion celebration.
+    $moderator = moduleAccount(Role::Moderator);
+    app(ReviewInstructorApplication::class)->handle($moderator, 'module-test-session', $application, 1, 'Approved', null, true);
+    expect($instructor->fresh()->account_role)->toBe(Role::Instructor)
+        ->and($instructor->notifications()->where('type', RoleChangeNotices::TYPE)->count())->toBe(0);
+
+    // Instructor can now request a qualifications badge and also reupload if needed.
+    $this->get(route('creator-profile.edit'))->assertOk()
+        ->assertSee('Request qualifications review')
+        ->assertSee('Reupload or update supporting credentials');
+
+    $this->post(route('creator-profile.badge-request'), ['confirmed' => true])->assertRedirect();
+    $this->assertDatabaseCount('creator_badge_requests', 1);
+
+    // Instructor can also reupload fresh credentials while retaining version history.
+    $previousPath = $application->fresh()->credential_path;
+    $this->postJson(route('creator-profile.credentials.store'), $uploadPayload(1))->assertUnprocessable();
+    $this->post(route('creator-profile.credentials.store'), $uploadPayload(2, 'Updated University'))
+        ->assertRedirect(route('creator-profile.edit').'#qualifications-badge')
+        ->assertSessionHasNoErrors();
+
+    $application->refresh();
+    expect($application->record_version)->toBe(3)
+        ->and($application->verification_status)->toBe('Pending')
+        ->and($application->institution_name)->toBe('Updated University')
+        ->and($application->credential_path)->not->toBe($previousPath);
+    expect(DB::table('instructor_application_versions')->where('instructor_application_id', $application->id)->count())->toBe(2);
+    Storage::disk('local')->assertExists($previousPath);
+    Storage::disk('local')->assertExists($application->credential_path);
+});
+
+test('non-instructors cannot use the instructor credential upload endpoint and guidelines render for signed-in learners and instructors', function () {
+    Storage::fake('local');
+    $payload = [
+        'record_version' => 0,
+        'institution_name' => 'Test School',
+        'specialization' => 'CS',
+        'credential_document' => UploadedFile::fake()->createWithContent('doc.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF"),
+        'confirmed' => true,
+    ];
+
+    foreach ([Role::Learner, Role::Contributor, Role::Moderator, Role::Administrator] as $role) {
+        moduleSignIn($this, moduleAccount($role));
+        $this->post(route('creator-profile.credentials.store'), $payload)->assertForbidden();
+    }
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+
+    moduleSignIn($this, moduleAccount(Role::Learner));
+    $this->get(route('help.instructor-guidelines'))->assertOk()->assertSee(route('instructor-application.create'), false);
+
+    moduleSignIn($this, moduleAccount(Role::Instructor));
+    $this->get(route('help.instructor-guidelines'))->assertOk()->assertSee(route('creator-profile.edit').'#qualifications-badge', false);
 });
