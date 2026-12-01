@@ -48,7 +48,11 @@ class EmailVerificationController extends Controller
                 ->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
         }
 
-        return response()->view('account.verification-result', compact('verified', 'message'), $verified ? 200 : 422)
+        return response()->view('account.verification-result', [
+            'verified' => $verified,
+            'message' => $message,
+            'kodyTransition' => $verified ? 'email-verified' : null,
+        ], $verified ? 200 : 422)
             ->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
@@ -61,7 +65,11 @@ class EmailVerificationController extends Controller
 
         $response = match (true) {
             $request->expectsJson() => response()->json(compact('message'), $verified ? 200 : 422),
-            $verified => response()->view('account.verification-result', compact('verified', 'message')),
+            $verified => response()->view('account.verification-result', [
+                'verified' => $verified,
+                'message' => $message,
+                'kodyTransition' => 'email-verified',
+            ]),
             default => response()->view('account.verify-email', ['email' => $data['email'], 'codeError' => $message], 422),
         };
 

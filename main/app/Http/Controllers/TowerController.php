@@ -20,10 +20,14 @@ class TowerController extends Controller
     public function index(Request $request, TowerProgression $tower): Response|RedirectResponse
     {
         if ($request->user() && ! in_array($request->user()->account_role, [Role::Learner, Role::Instructor], true)) {
+            $request->session()->keep(['kody_transition']);
+
             return redirect()->route('dashboard');
         }
 
         if ($request->user()?->account_role === Role::Learner && $request->user()->tower_onboarding_pending) {
+            $request->session()->keep(['kody_transition']);
+
             return redirect()->route('tower.onboarding');
         }
 

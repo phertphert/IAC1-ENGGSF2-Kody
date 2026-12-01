@@ -71,7 +71,7 @@ class GoogleAuthenticationController extends Controller
             if ($attempt->intent === 'link') {
                 $google->link($request, $attempt, $subject);
 
-                return $this->signedOut($request, 'Google account linked. Sign in again to continue.');
+                return $this->signedOut($request, 'Google account linked. Sign in again to continue.', 'google-link');
             }
             if ($request->user() !== null) {
                 throw new \RuntimeException('Start sign-in from a signed-out session.');
@@ -100,7 +100,10 @@ class GoogleAuthenticationController extends Controller
             }
             $outcome = $login->fromGoogle($subject, $request->session());
             if ($outcome === LoginOutcome::Authenticated) {
-                return $this->protectedRedirect(redirect()->route($request->user()->account_role === Role::Learner ? 'home' : 'dashboard'));
+                return $this->protectedRedirect(
+                    redirect()->route($request->user()->account_role === Role::Learner ? 'home' : 'dashboard')
+                        ->with('kody_transition', 'google-login')
+                );
             }
             if ($outcome === LoginOutcome::Conflict) {
                 return $this->protectedRedirect(redirect()->route('login.confirmation'));
@@ -150,7 +153,10 @@ class GoogleAuthenticationController extends Controller
         $request->session()->forget('google_pending_registration');
         $outcome = $login->fromGoogle($pending['subject_hash'], $request->session());
         if ($outcome === LoginOutcome::Authenticated) {
-            return $this->protectedRedirect(redirect()->route($request->user()->account_role === Role::Learner ? 'home' : 'dashboard'));
+            return $this->protectedRedirect(
+                redirect()->route($request->user()->account_role === Role::Learner ? 'home' : 'dashboard')
+                    ->with('kody_transition', 'google-register')
+            );
         }
 
         return $this->protectedRedirect(redirect()->route('login')
@@ -199,13 +205,17 @@ class GoogleAuthenticationController extends Controller
         return $candidate;
     }
 
-    private function signedOut(Request $request, string $message): RedirectResponse
+    private function signedOut(Request $request, string $message, ?string $transition = 'logout'): RedirectResponse
     {
         Auth::guard()->forgetUser();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        $redirect = redirect()->route('login')->with('status', $message);
+        if ($transition !== null) {
+            $redirect->with('kody_transition', $transition);
+        }
 
-        return $this->protectedRedirect(redirect()->route('login')->with('status', $message));
+        return $this->protectedRedirect($redirect);
     }
 
     private function failure(Request $request): RedirectResponse

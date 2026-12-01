@@ -30,7 +30,7 @@
                 <a href="{{ route('notifications.index') }}">Updates</a>
                 @can('viewAny', \App\Models\User::class)<a href="{{ route('account-governance.index') }}">Workspace</a>@endcan
                 <a href="{{ route('help.index') }}">Help</a>
-                <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="menu-signout">Sign out</button></form>
+                <form method="post" action="{{ route('logout') }}" data-kody-transition-form="logout">@csrf<button type="submit" class="menu-signout">Sign out</button></form>
             </nav>
         </details>
         @else
