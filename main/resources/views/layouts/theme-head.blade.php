@@ -3,6 +3,7 @@
     $kodyHeadTransition = $kodyTransition ?? session('kody_transition');
     $hasKodyHeadTransition = is_string($kodyHeadTransition) && in_array($kodyHeadTransition, ['boot', 'register', 'google-register', 'login', 'google-login', 'google-link', 'email-verified', 'logout'], true);
 @endphp
+@if($hasKodyHeadTransition)<meta name="kody-transition" content="1">@endif
 <script>
     (() => {
         let preference;
@@ -12,7 +13,9 @@
             ? preference : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         let booted = false;
         try { booted = sessionStorage.getItem('kody-booted') === '1'; } catch {}
-        if (!booted || @json($hasKodyHeadTransition)) {
+        let hasTransition = false;
+        try { hasTransition = Boolean(document.querySelector('meta[name="kody-transition"]')); } catch {}
+        if (!booted || hasTransition) {
             document.documentElement.dataset.kodyBoot = 'loading';
             window.__kodyBootStart = Date.now();
         }

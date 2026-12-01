@@ -71,6 +71,21 @@ function economyCallback(string $event, array $data, string $header = 'test-even
     app(ProviderWebhooks::class)->receive(config('xendit.callback_token'), json_encode(['event' => $event, 'business_id' => 'test-merchant', 'data' => $data], JSON_THROW_ON_ERROR), $header);
 }
 
+test('wallet shows package prices without checkout links when payments are unavailable', function () {
+    config(['xendit.enabled' => false, 'xendit.sandbox_enabled' => false]);
+    moduleSignIn($this, moduleAccount(Role::Learner));
+
+    $wallet = $this->get(route('wallet.index'))->assertOk()
+        ->assertSee('KodeBits packages')->assertSee('Purchases are unavailable.');
+
+    foreach (['starter' => ['Starter', '100.00'], 'builder' => ['Builder', '300.00'], 'explorer' => ['Explorer', '500.00']] as $slug => [$label, $price]) {
+        $wallet->assertSee('wallet-package-'.$slug)->assertSee($label)->assertSee('PHP '.$price)
+            ->assertDontSee(route('wallet.purchase.review', $slug));
+    }
+
+    $this->get(route('wallet.purchase.review', 'starter'))->assertServiceUnavailable();
+});
+
 test('F01 browser purchase requires password confirmation and participant authorization before durable queued work', function () {
     economyProvider();
     $user = moduleAccount(Role::Learner);
@@ -89,6 +104,7 @@ test('F01 browser purchase requires password confirmation and participant author
     $this->assertDatabaseHas('payment_purchases', ['user_id' => $user->id, 'state' => 'Queued', 'gross_minor' => 10000]);
     expect(app(WalletLedger::class)->snapshot($user->id)['balance'])->toBe(0);
     moduleSignIn($this, moduleAccount(Role::Moderator));
+    $this->get(route('wallet.index'))->assertOk()->assertSee('wallet-package-starter')->assertDontSee($review);
     $this->post(route('wallet.purchase'), economyConfirm(['package' => 'starter']))->assertForbidden();
     $this->get($review)->assertForbidden();
     $this->assertDatabaseCount('payment_purchases', 1);
