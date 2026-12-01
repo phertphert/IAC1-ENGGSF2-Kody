@@ -14,16 +14,19 @@
     </div>
     <div class="workspace-columns wallet-columns">
         <section class="content-panel">
-            @if($paymentsReady)<h2>Buy KodeBits</h2>@if($sandbox)<p class="lesson-note">Xendit test mode. Use test payment details only. Credits stay in this sandbox.</p>@endif<p class="field-hint">Spend KodeBits on paid courses, modules and challenges. They do not expire and cannot be withdrawn as cash.</p>
+            <h2>{{ $paymentsReady ? 'Buy KodeBits' : 'KodeBits packages' }}</h2>
+            @if($paymentsReady && $sandbox)<p class="lesson-note">Xendit test mode. Use test payment details only. Credits stay in this sandbox.</p>@endif
+            @unless($paymentsReady)<p class="notice">Purchases are unavailable. Your balances, history and refund support remain accessible.</p>@endunless
+            <p class="field-hint">Spend KodeBits on paid courses, modules and challenges. They do not expire and cannot be withdrawn as cash.</p>
             <div class="wallet-packages">
                 @foreach(config('economy.packages') as $slug => $package)
                     <article class="wallet-package wallet-package-{{ $slug }}"><div class="package-identity"><span class="package-tier">{{ ['starter' => 'A small start', 'builder' => 'Keep exploring', 'explorer' => 'Build your library'][$slug] ?? 'Your next lesson' }}</span><div class="package-coins" aria-hidden="true">@for($coin = 0; $coin < min(3, $loop->iteration); $coin++)<x-kody-art name="kodebit" class="package-art" size="56"/>@endfor</div></div><h3>{{ $package['label'] }}</h3><strong><x-kodebits :amount="$package['kodebits']"/></strong><p class="package-price">PHP {{ \App\Support\ExactMoney::decimal($package['price_minor']) }}</p>
                         <p class="field-hint">{{ number_format($package['kodebits'] * 100 / $package['price_minor'], 2) }} KB per PHP</p>
-                        <a class="button button-play" href="{{ route('wallet.purchase.review', $slug) }}">Choose {{ $package['label'] }}</a>
+                        @if($paymentsReady)<a class="button button-play" href="{{ route('wallet.purchase.review', $slug) }}">Choose {{ $package['label'] }}</a>@endif
                     </article>
                 @endforeach
             </div>
-            @else<p class="notice">Purchases are unavailable. Your balances, history and refund support remain accessible.</p><p><a class="quiet-link" href="{{ route('learning.catalog') }}">Browse modules</a></p>@endif
+            @unless($paymentsReady)<p><a class="quiet-link" href="{{ route('learning.catalog') }}">Browse modules</a></p>@endunless
             @if($purchases->isNotEmpty())
                 <h2>Purchase status</h2><div class="wallet-history">
                 @foreach($purchases as $purchase)
