@@ -2,6 +2,10 @@ import { expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 export async function audit(page) {
+    const splash = page.locator('[data-kody-splash]');
+    if (await splash.count()) {
+        await splash.waitFor({ state: 'hidden', timeout: 5000 });
+    }
     await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

@@ -49,7 +49,8 @@ test('one primary Continue follows the selected track and supporting history sta
     await page.screenshot({ path: 'storage/app/browser-results/consolidated-progress-mobile.png', fullPage: true });
     await page.goto('/wallet');
     await expect(page.getByText('Purchases are unavailable.', { exact: false })).toBeVisible();
-    await expect(page.locator('.wallet-package')).toHaveCount(0);
+    await expect(page.locator('.wallet-package')).toHaveCount(3);
+    await expect(page.locator('.wallet-package a[href*="/wallet/purchase/"]')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'KodeBit history' })).toBeVisible();
 });
 

@@ -79,7 +79,8 @@ test('welcome support and disabled checkout have clear responsive destinations w
     await expect(page).toHaveURL(/\/login$/); await expect(page.getByRole('link', { name: /appeal a suspension/ })).toHaveAttribute('href', /\/contact#appeals$/);
     await login(page, 'siteadmin');
     await page.goto('/wallet');
-    await expect(page.locator('.wallet-package')).toHaveCount(0);
+    await expect(page.locator('.wallet-package')).toHaveCount(3);
+    await expect(page.locator('.wallet-package a[href*="/wallet/purchase/"]')).toHaveCount(0);
     await expect(page.getByText('Purchases are unavailable.', { exact: false })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Manage refunds and earnings' })).toBeVisible();
     await expect(page.locator('.header-wallet img')).toHaveCount(1);
