@@ -9,7 +9,7 @@
     <p class="intro">Google verified <strong>{{ $googleEmail }}</strong>. Choose your public username and a backup Kody password to finish.</p>
 </header>
 @include('layouts.form-errors')
-<form action="{{ route('google.register.store') }}" method="post" class="account-form">
+<form action="{{ route('google.register.store') }}" method="post" class="account-form" data-kody-transition-form="google-register">
     @csrf
     <div class="auth-field">
         <label for="google-username">Username (required)</label>

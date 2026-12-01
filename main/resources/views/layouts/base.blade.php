@@ -15,6 +15,7 @@
     @stack('page-scripts')
 </head>
 <body class="@yield('page-class', 'learning-page')" data-icon-sprite="{{ asset('images/navigation.svg') }}" data-kodebit-icon="{{ asset(config('branding.assets.kodebit')) }}" style="--kody-mascot: url('{{ asset(config('branding.assets.mascot')) }}')">
+    @include('layouts.kody-splash')
     @include('layouts.feedback')
     @include('layouts.focus-navigation')
     <a class="skip-link" href="#main-content">Skip to content</a>

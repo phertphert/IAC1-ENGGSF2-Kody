@@ -9,7 +9,7 @@
         <p class="intro">Sign in with your verified Kody account.</p>
     </header>
     @if ($errors->any())<div class="form-errors" role="alert">{{ $errors->first() }}</div>@endif
-    <form method="post" action="{{ route('login.store') }}" class="account-form">
+    <form method="post" action="{{ route('login.store') }}" class="account-form" data-kody-transition-form="login">
         @csrf
         <div class="auth-field">
             <label for="login-email">Email or username</label>
@@ -20,7 +20,7 @@
     </form>
     @if(app(\App\Services\Account\GoogleOAuth::class)->available())
         <div class="auth-divider" aria-hidden="true"><span>or</span></div>
-        <form method="post" action="{{ route('google.start') }}" class="account-form auth-oauth-form">
+        <form method="post" action="{{ route('google.start') }}" class="account-form auth-oauth-form" data-kody-transition-form="google-oauth">
             @csrf
             <button type="submit" class="button google-oauth-button auth-oauth-button"><x-google-mark /><span>Continue with linked Google account</span></button>
         </form>

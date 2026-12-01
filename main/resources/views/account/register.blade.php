@@ -26,7 +26,7 @@
     </aside>
 @endif
 @include('layouts.form-errors')
-<form action="{{ route('register.store') }}" method="post" class="account-form">
+<form action="{{ route('register.store') }}" method="post" class="account-form" data-kody-transition-form="register">
     @csrf
     <div class="auth-field">
         <label for="username">Username (required)</label>
@@ -47,7 +47,7 @@
 </form>
 @if(app(\App\Services\Account\GoogleOAuth::class)->available())
     <div class="auth-divider" aria-hidden="true"><span>or</span></div>
-    <form method="post" action="{{ route('google.register.start') }}" class="account-form auth-oauth-form">
+    <form method="post" action="{{ route('google.register.start') }}" class="account-form auth-oauth-form" data-kody-transition-form="google-oauth">
         @csrf
         <button type="submit" class="button google-oauth-button auth-oauth-button"><x-google-mark /><span>Continue with Google</span></button>
     </form>

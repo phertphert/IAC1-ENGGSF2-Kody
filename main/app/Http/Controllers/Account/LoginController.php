@@ -52,7 +52,7 @@ class LoginController extends Controller
     {
         $login->logout($request->session());
 
-        return redirect()->route('login')->with('status', 'You are signed out.');
+        return redirect()->route('login')->with('status', 'You are signed out.')->with('kody_transition', 'logout');
     }
 
     private function respond(Request $request, LoginOutcome $outcome): JsonResponse|RedirectResponse
@@ -60,7 +60,9 @@ class LoginController extends Controller
         if ($outcome === LoginOutcome::Authenticated) {
             $destination = $request->user()->account_role === Role::Learner ? 'home' : 'dashboard';
 
-            return $request->expectsJson() ? response()->json(['redirect' => route($destination)]) : redirect()->route($destination);
+            return $request->expectsJson()
+                ? response()->json(['redirect' => route($destination)])
+                : redirect()->route($destination)->with('kody_transition', 'login');
         }
         if ($outcome === LoginOutcome::Conflict) {
             return $request->expectsJson()

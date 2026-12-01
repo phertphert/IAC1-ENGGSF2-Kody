@@ -31,6 +31,9 @@ class RegistrationController extends Controller
             return response()->json(['message' => $message], 201);
         }
 
-        return redirect()->route('verification.notice')->with('status', $message)->withInput(['email' => $data['email']]);
+        return redirect()->route('verification.notice')
+            ->with('status', $message)
+            ->with('kody_transition', 'register')
+            ->withInput(['email' => $data['email']]);
     }
 }

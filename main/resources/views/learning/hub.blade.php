@@ -42,6 +42,6 @@
         @endif
         @include('learning.dashboard-panels')
         @if($insights)@include('learning.creator-insights')@endif
-        <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="quiet-link hub-logout">Sign out</button></form>
+        <form method="post" action="{{ route('logout') }}" data-kody-transition-form="logout">@csrf<button type="submit" class="quiet-link hub-logout">Sign out</button></form>
     </section>
 @endsection

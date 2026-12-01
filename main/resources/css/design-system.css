@@ -2346,3 +2346,124 @@ body.account-page main.account-shell:not(.account-shell-wide) .account-form .but
     gap: .75rem;
     margin-block-end: 1rem;
 }
+
+/* =========================================================================
+   Kody startup splash & key-flow transitions (1 December 2026)
+   Covers initial browser-tab asset loading and key auth/milestone transitions
+   while preserving reduced-motion and browser back/forward restoration.
+   ========================================================================= */
+.kody-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background:
+        radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 62%),
+        var(--surface-soft, #f6f9fc);
+    color: var(--text);
+    opacity: 1;
+    transition: opacity .3s ease, transform .3s ease;
+}
+[data-theme="dark"] .kody-splash {
+    background:
+        radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
+        var(--surface-soft, #08111f);
+}
+.kody-splash.is-leaving {
+    opacity: 0;
+    transform: scale(1.015);
+    pointer-events: none;
+}
+.kody-splash-card {
+    width: min(100%, 24rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: .65rem;
+    padding: 2rem 1.75rem;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border: 1px solid var(--border);
+    box-shadow: var(--elev-2);
+    animation: kody-splash-enter .28s ease-out both;
+}
+.kody-splash-art-wrap {
+    width: 112px;
+    height: 112px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
+    margin-block-end: .25rem;
+}
+.kody-splash-art {
+    animation: kody-hello 1.25s ease-in-out infinite;
+}
+.kody-splash-eyebrow {
+    margin: 0;
+    letter-spacing: .1em;
+    color: var(--accent-text);
+}
+.kody-splash-title {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.5vw, 1.55rem);
+    line-height: 1.25;
+}
+.kody-splash-subtitle {
+    margin: 0 0 .35rem;
+    font-size: .9375rem;
+    color: var(--muted);
+    line-height: 1.5;
+}
+.kody-splash-bar {
+    width: 100%;
+    max-width: 14rem;
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--border) 75%, transparent);
+    overflow: hidden;
+}
+.kody-splash-bar > span {
+    display: block;
+    width: 45%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #38bdf8));
+    animation: kody-splash-progress 1.15s ease-in-out infinite;
+}
+html.kody-page-ready #main-content {
+    animation: kody-page-reveal .26s ease-out both;
+}
+@keyframes kody-splash-enter {
+    from { opacity: 0; transform: translateY(10px) scale(.97); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes kody-splash-progress {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+}
+@keyframes kody-page-reveal {
+    from { opacity: .01; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kody-splash,
+    .kody-splash.is-leaving {
+        transition: none;
+        transform: none;
+    }
+    .kody-splash-card,
+    .kody-splash-art,
+    .kody-splash-bar > span,
+    html.kody-page-ready #main-content {
+        animation: none !important;
+    }
+    .kody-splash-bar > span {
+        width: 100%;
+        transform: none;
+    }
+}
