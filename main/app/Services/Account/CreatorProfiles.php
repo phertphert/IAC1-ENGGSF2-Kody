@@ -63,6 +63,10 @@ class CreatorProfiles
             }
             DB::table('creator_profiles')->updateOrInsert(['user_id' => $user->id], [
                 'headline' => trim($data['headline'] ?? ''),
+                'organization' => ($org = trim((string) ($data['organization'] ?? ''))) !== '' ? $org : null,
+                'expertise_areas' => ($exp = trim((string) ($data['expertise_areas'] ?? ''))) !== '' ? $exp : null,
+                'years_experience' => isset($data['years_experience']) && $data['years_experience'] !== '' ? (int) $data['years_experience'] : null,
+                'teaching_languages' => ($lang = trim((string) ($data['teaching_languages'] ?? ''))) !== '' ? $lang : null,
                 'bio' => trim($data['bio'] ?? ''),
                 'accomplishments' => trim($data['accomplishments'] ?? ''),
                 'qualifications' => trim($data['qualifications'] ?? ''),

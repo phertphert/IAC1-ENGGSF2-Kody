@@ -42,6 +42,7 @@ use App\Http\Controllers\Content\ModuleReviewController;
 use App\Http\Controllers\Content\ModuleStudioController;
 use App\Http\Controllers\Content\PublishedModuleController;
 use App\Http\Controllers\Engagement\ContentReactionController;
+use App\Http\Controllers\Gamification\CertificateController;
 use App\Http\Controllers\Gamification\LeaderboardController;
 use App\Http\Controllers\Gamification\WeeklyEventStudioController;
 use App\Http\Controllers\HelpController;
@@ -72,7 +73,11 @@ Route::middleware(['auth', 'account.session'])->group(function (): void {
 
 Route::get('/creators/{creator}', [CreatorProfileController::class, 'show'])
     ->whereNumber('creator')->middleware(OptionalAccountSession::class)->name('creators.show');
+Route::get('/certificates/verify/{code}', [CertificateController::class, 'verify'])
+    ->where('code', '[A-Za-z0-9-]+')->middleware(OptionalAccountSession::class)->name('certificates.verify');
 Route::middleware(['auth', 'account.session'])->group(function (): void {
+    Route::post('/creators/{creator}/ratings', [CreatorProfileController::class, 'rate'])->whereNumber('creator')->middleware('throttle:10,1,creator-rate:')->name('creators.rate');
+    Route::get('/learn/courses/{course}/certificate', [CertificateController::class, 'download'])->whereNumber('course')->middleware('throttle:10,1,cert-download:')->name('certificates.download');
     Route::get('/account/public-profile', [CreatorProfileController::class, 'edit'])->name('creator-profile.edit');
     Route::post('/account/public-profile/badge-request', [CreatorProfileController::class, 'requestBadge'])->middleware('throttle:3,60,creator-badge-request:')->name('creator-profile.badge-request');
     Route::post('/account/public-profile/credentials', [CreatorProfileController::class, 'uploadCredentials'])->middleware('throttle:5,1,creator-credentials:')->name('creator-profile.credentials.store');

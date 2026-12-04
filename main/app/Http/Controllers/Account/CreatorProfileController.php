@@ -12,6 +12,7 @@ use App\Models\LearningCourse;
 use App\Models\LearningModule;
 use App\Models\User;
 use App\Services\Account\CreatorProfiles;
+use App\Services\Account\CreatorRatings;
 use App\Services\Account\CredentialDocuments;
 use App\Services\Account\CurrentAccountSession;
 use App\Services\Account\InstructorApplications;
@@ -72,8 +73,27 @@ class CreatorProfileController extends Controller
             ];
         }
 
-        return response()->view('creators.show', compact('creator', 'profile', 'socials', 'content', 'totals', 'activeTab', 'search'))
+        $ratingsService = app(CreatorRatings::class);
+        $ratingSummary = $ratingsService->summary($creator->id);
+        $canRate = $ratingsService->canRate($request->user(), $creator);
+        $myRating = $request->user()
+            ? DB::table('creator_ratings')->where('creator_id', $creator->id)->where('rater_id', $request->user()->id)->first()
+            : null;
+
+        return response()->view('creators.show', compact('creator', 'profile', 'socials', 'content', 'totals', 'activeTab', 'search', 'ratingSummary', 'canRate', 'myRating'))
             ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function rate(Request $request, User $creator, CreatorRatings $ratings): RedirectResponse
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'review' => ['nullable', 'string', 'max:500', 'not_regex:/\x00/'],
+        ]);
+
+        $ratings->save($request->user(), $request->session()->getId(), $creator, (int) $data['rating'], $data['review'] ?? null);
+
+        return redirect()->to(route('creators.show', $creator).'#creator-ratings')->with('status', 'Your creator rating was saved.');
     }
 
     public function edit(Request $request, CreatorProfiles $profiles, CreatorBadges $badges, CredentialDocuments $documents): Response

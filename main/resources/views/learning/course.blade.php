@@ -18,6 +18,16 @@
 @endif
 @if(!$enrollment && $revision->sequential)<p class="lesson-note">Complete modules in order to unlock the next.</p>@endif
 @if($accessible)@include('learning.journey-next')@endif
+@if(($certificateStatus['qualifies'] ?? false))
+    <div class="lesson-note certificate-banner">
+        @if($certificateStatus['earned'])
+            <p><strong>Verified completion certificate ready!</strong> You completed all {{ $certificateStatus['total_count'] }} lessons in this Verified Instructor course.</p>
+            <a class="button button-play" href="{{ route('certificates.download', $course) }}">Download certificate (PDF)</a>
+        @else
+            <p><strong>Verified certificate eligible:</strong> Complete all lessons in this Verified Instructor course to unlock your downloadable PDF certificate.</p>
+        @endif
+    </div>
+@endif
 <h2>Modules</h2>@include('learning.course-trail')
 @include('engagement.reactions')</section>
 @endsection

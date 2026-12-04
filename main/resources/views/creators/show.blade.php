@@ -23,7 +23,8 @@
                 @if($creator->hasCreatorBadge())<p class="field-hint">Kody staff reviewed this creator’s supporting qualifications. This is not a certification of every claim or lesson.</p>@endif
             </div>
         </div>
-        <dl class="creator-stat-strip" aria-label="Published counts">
+        <dl class="creator-stat-strip" aria-label="Published counts and rating">
+            <div><dt>Rating</dt><dd>{{ $ratingSummary['average'] !== null ? number_format($ratingSummary['average'], 1).' ★ ('.$ratingSummary['count'].')' : 'Unrated' }}</dd></div>
             <div><dt>Modules</dt><dd>{{ number_format($totals['modules']) }}</dd></div>
             <div><dt>Courses</dt><dd>{{ number_format($totals['courses']) }}</dd></div>
             <div><dt>Challenges</dt><dd>{{ number_format($totals['challenges']) }}</dd></div>
@@ -55,6 +56,14 @@
                         <p class="creator-prose">{{ $profile->qualifications }}</p>
                     @else
                         <p class="field-hint">{{ $isOwner ? 'Add a public summary of your degrees, certifications, or teaching credentials so learners can see your background.' : 'No public qualification summary provided yet.' }}</p>
+                    @endif
+                    @if($profile?->organization || $profile?->years_experience !== null || $profile?->teaching_languages || $profile?->expertise_areas)
+                        <dl class="creator-meta-list">
+                            @if($profile?->organization)<div><dt>Organization</dt><dd>{{ $profile->organization }}</dd></div>@endif
+                            @if($profile?->years_experience !== null)<div><dt>Experience</dt><dd>{{ $profile->years_experience }} {{ $profile->years_experience === 1 ? 'year' : 'years' }}</dd></div>@endif
+                            @if($profile?->teaching_languages)<div><dt>Languages</dt><dd>{{ $profile->teaching_languages }}</dd></div>@endif
+                            @if($profile?->expertise_areas)<div><dt>Focus areas</dt><dd>{{ $profile->expertise_areas }}</dd></div>@endif
+                        </dl>
                     @endif
                 </section>
             @endif
@@ -170,6 +179,51 @@
             @if(!$renderedAny)
                 <x-empty-state title="No matching publications" description="Try another search term or clear your filter." :action-url="route('creators.show', $creator)" action-label="Clear search"/>
             @endif
+        @endif
+    </section>
+
+    <section id="creator-ratings" class="creator-ratings-section content-panel" aria-labelledby="creator-ratings-heading">
+        <div class="section-heading">
+            <div>
+                <h2 id="creator-ratings-heading">Learner ratings &amp; reviews</h2>
+                <p class="field-hint">
+                    @if($ratingSummary['count'] > 0)
+                        Average {{ number_format($ratingSummary['average'], 1) }} out of 5 across {{ number_format($ratingSummary['count']) }} {{ $ratingSummary['count'] === 1 ? 'verified learner' : 'verified learners' }}.
+                    @else
+                        No ratings yet. Learners who complete this creator’s published work can leave a rating.
+                    @endif
+                </p>
+            </div>
+        </div>
+        @if($canRate)
+            @include('layouts.form-errors')
+            <form method="post" action="{{ route('creators.rate', $creator) }}" class="account-form creator-rating-form">
+                @csrf
+                <label for="creator-rating-select">Your rating (1–5 stars)</label>
+                <select id="creator-rating-select" name="rating" required>
+                    @for($star = 5; $star >= 1; $star--)
+                        <option value="{{ $star }}" @selected((int) old('rating', $myRating?->rating ?? 5) === $star)>{{ $star }} {{ $star === 1 ? 'star' : 'stars' }}</option>
+                    @endfor
+                </select>
+                <label for="creator-rating-review">Short review (optional)</label>
+                <textarea id="creator-rating-review" name="review" rows="2" maxlength="500" placeholder="Share what helped you learn best from this creator">{{ old('review', $myRating?->review) }}</textarea>
+                <button class="button button-secondary" type="submit">{{ $myRating ? 'Update rating' : 'Submit rating' }}</button>
+            </form>
+        @elseif(auth()->check() && ! $isOwner)
+            <p class="field-hint">Complete at least one published module, course lesson, or challenge by {{ $creator->username }} to leave a rating.</p>
+        @endif
+        @if($ratingSummary['reviews']->isNotEmpty())
+            <ul class="creator-reviews-list">
+                @foreach($ratingSummary['reviews'] as $item)
+                    <li class="creator-review-item">
+                        <div class="creator-review-head">
+                            <strong>{{ $item->rater_username }}</strong>
+                            <span>{{ $item->rating }} / 5 ★</span>
+                        </div>
+                        @if($item->review)<p>{{ $item->review }}</p>@endif
+                    </li>
+                @endforeach
+            </ul>
         @endif
     </section>
 </article>

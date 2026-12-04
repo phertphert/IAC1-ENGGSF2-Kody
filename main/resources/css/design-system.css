@@ -2688,3 +2688,71 @@ html.kody-page-ready #main-content {
     border-color: var(--accent);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
 }
+
+/* =========================================================================
+   Coursera-style creator profile metadata, learner ratings & certificates
+   ========================================================================= */
+.creator-meta-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: .65rem 1rem;
+    margin: .85rem 0 0;
+    padding-top: .75rem;
+    border-top: 1px solid var(--border);
+}
+.creator-meta-list dt {
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+}
+.creator-meta-list dd {
+    margin: .15rem 0 0;
+    font-size: .92rem;
+    color: var(--text);
+}
+.creator-ratings-section {
+    margin-top: 1.5rem;
+    display: grid;
+    gap: 1rem;
+}
+.creator-rating-form {
+    max-width: 34rem;
+}
+.creator-reviews-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: .75rem;
+}
+.creator-review-item {
+    padding: .85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: .85rem;
+    background: var(--surface-soft);
+}
+.creator-review-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .35rem;
+}
+.creator-review-item p {
+    margin: 0;
+    font-size: .92rem;
+    color: var(--text);
+}
+.certificate-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    margin-block: .75rem 1rem;
+}
+.certificate-banner p {
+    margin: 0;
+}
