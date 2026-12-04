@@ -51,6 +51,7 @@
     @endif
     <div class="profile-actions">
         @can('create', \App\Models\LearningModule::class)<a href="{{ route('studio.index') }}">Open your creator studio</a>@endcan
+        @if(auth()->user()->account_role === \App\Enums\Role::Instructor)<a href="{{ route('validator.application.show') }}">Content Validator program</a>@endif
         @can('create', \App\Models\CodingChallenge::class)<a href="{{ route('challenges.index') }}">Open your challenge studio</a>@endcan
         <a href="{{ route('notifications.index') }}">Your updates</a>
     </div>

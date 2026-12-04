@@ -7,6 +7,7 @@ use App\Models\CourseRevisionModule;
 use App\Models\LearningCourse;
 use App\Models\LearningModule;
 use App\Models\User;
+use App\Services\Account\ContentValidators;
 use App\Services\Account\CurrentAccountSession;
 use App\Services\Administration\AuditRecorder;
 use App\Services\Notifications\InAppNotifications;
@@ -109,6 +110,7 @@ class CoursePublishing
             $revision->update(['review_status' => $decision, 'reviewed_by' => $user->id, 'reviewed_at' => now(), 'review_notes' => $notes]);
             $current->increment('record_version');
             $this->audit($user, $current, 'course.reviewed', ['revision' => $revision->number, 'decision' => $decision]);
+            app(ContentValidators::class)->rewardCompletedReview($user, 'course', $current->id, $revision->number);
             app(InAppNotifications::class)->courseReviewed($users->get($current->created_by), $revision);
         });
     }

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Account\AccountArchivalController;
 use App\Http\Controllers\Account\AccountDeletionController;
+use App\Http\Controllers\Account\ContentValidatorController;
 use App\Http\Controllers\Account\ContributorApplicationController;
 use App\Http\Controllers\Account\ContributorReviewController;
 use App\Http\Controllers\Account\CreatorErasureController;
@@ -84,6 +85,10 @@ Route::middleware(['auth', 'account.session'])->group(function (): void {
     Route::put('/account/public-profile', [CreatorProfileController::class, 'update'])->middleware('throttle:10,1,creator-profile:')->name('creator-profile.update');
     Route::get('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'show'])->whereNumber('creator')->name('creator-badges.show');
     Route::put('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'update'])->whereNumber('creator')->middleware('throttle:6,1,creator-badge:')->name('creator-badges.update');
+    Route::get('/account/content-validator', [ContentValidatorController::class, 'show'])->name('validator.application.show');
+    Route::post('/account/content-validator', [ContentValidatorController::class, 'store'])->middleware('throttle:5,1,validator-apply:')->name('validator.application.store');
+    Route::get('/manage/content-validators', [ContentValidatorController::class, 'index'])->name('validator.reviews.index');
+    Route::post('/manage/content-validators/{application}', [ContentValidatorController::class, 'decide'])->whereNumber('application')->middleware('throttle:10,1,validator-review:')->name('validator.reviews.decide');
 });
 
 Route::get('/', [TowerController::class, 'index'])->middleware(OptionalAccountSession::class)->name('home');
