@@ -18,10 +18,10 @@
                 <div><label for="module-search">Search modules</label><input id="module-search" type="search" name="q" value="{{ $query }}" maxlength="80" placeholder="Try loops, crystals, or first steps"></div>
                 <div><label for="module-template">Activity type</label><select id="module-template" name="template"><option value="">All games and quizzes</option>@foreach($templates as $slug => $label)<option value="{{ $slug }}" @selected($template === $slug)>{{ $label }}</option>@endforeach</select></div>
             </div>
-            <div class="filter-actions"><button class="button button-dark button-small" type="submit">Search</button>@if($query !== '' || $template)<a class="quiet-link" href="{{ route('learning.catalog') }}">Clear filters</a>@endif</div>
+            <div class="filter-actions"><button class="button button-dark button-small" type="submit">Search</button>@if($query !== '' || $template)<a class="quiet-link" href="{{ route('learning.catalog') }}">Clear filters</a>@endif<x-view-toggle target="catalog-modules" default="grid" label="Module catalog layout"/></div>
         </form>
 
-        <div class="catalog-results">
+        <div class="catalog-results" data-view-container="catalog-modules" data-view-mode="grid">
             @forelse($modules as $slug => $module)
                 <x-catalog-entry :title="$module['title']" :url="route('learning.show', $slug)" :action="auth()->check() ? 'Open module' : 'Sign in to explore'" icon="book" :tags="[$module['concept'], 'Beginner', $module['duration'], 'Game & Quiz']">
                     <p class="catalog-entry-desc">{{ $module['description'] }}</p>
