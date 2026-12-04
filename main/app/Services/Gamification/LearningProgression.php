@@ -8,6 +8,7 @@ use App\Models\ModuleRevision;
 use App\Models\User;
 use App\Services\Account\CurrentAccountSession;
 use App\Services\Games\GameAssessment;
+use App\Services\Games\LessonBriefings;
 use App\Services\Games\QuizAuthoring;
 use App\Services\Transactions\ContentAccess;
 use Carbon\CarbonImmutable;
@@ -65,9 +66,18 @@ class LearningProgression
                 ]);
             }
             $this->saveActivity($user, $state, $level, $kind, $instance, $input);
-            app(Achievements::class)->award($user->id, 'starter:'.$level.':'.$kind, config('economy.xp.starter'));
+            $baseXp = (int) config('economy.xp.starter');
+            $speed = $kind === 'game' ? $this->speedBonus($instance, $input, $baseXp) : ['bonus' => 0, 'tier' => 'standard', 'total' => $baseXp];
+            app(Achievements::class)->award($user->id, 'starter:'.$level.':'.$kind, $speed['total']);
+            $bonusNote = $speed['bonus'] > 0 ? ' (+'.$speed['bonus'].' speed bonus XP!)' : '';
 
-            return ['message' => $kind === 'game' ? 'Level cleared and saved. Your streak is up to date.' : 'Quiz win saved. Your streak is up to date.', 'progress' => $this->snapshot($user->id)];
+            return [
+                'message' => $kind === 'game' ? 'Level cleared and saved'.$bonusNote.'. Your streak is up to date.' : 'Quiz win saved. Your streak is up to date.',
+                'xp_awarded' => $speed['total'],
+                'speed_bonus_xp' => $speed['bonus'],
+                'speed_tier' => $speed['tier'],
+                'progress' => $this->snapshot($user->id),
+            ];
         });
     }
 
@@ -106,10 +116,55 @@ class LearningProgression
                 throw ValidationException::withMessages(['completion' => 'That attempt did not complete the objective. Try again.']);
             }
             $this->saveActivity($user, $this->snapshot($user->id), 'module-'.$moduleId, $kind, $instance, $input + ['revision_id' => $revisionId]);
-            app(Achievements::class)->award($user->id, 'module:'.$moduleId, config('economy.xp.module'));
+            $baseXp = (int) config('economy.xp.module');
+            $speed = $kind === 'game' ? $this->speedBonus($instance, $input, $baseXp) : ['bonus' => 0, 'tier' => 'standard', 'total' => $baseXp];
+            app(Achievements::class)->award($user->id, 'module:'.$moduleId, $speed['total']);
+            $bonusNote = $speed['bonus'] > 0 ? ' (+'.$speed['bonus'].' speed bonus XP!)' : '';
 
-            return ['message' => 'Adventure win saved. Your streak is up to date.', 'progress' => $this->snapshot($user->id)];
+            return [
+                'message' => 'Adventure win saved'.$bonusNote.'. Your streak is up to date.',
+                'xp_awarded' => $speed['total'],
+                'speed_bonus_xp' => $speed['bonus'],
+                'speed_tier' => $speed['tier'],
+                'progress' => $this->snapshot($user->id),
+            ];
         });
+    }
+
+    /**
+     * Compute server-bounded speed bonus XP without penalizing untimed or slow completions.
+     *
+     * @return array{bonus: int, tier: string, total: int}
+     */
+    private function speedBonus(array $instance, array $input, int $baseXp): array
+    {
+        $clientElapsed = isset($input['elapsed_seconds']) && is_numeric($input['elapsed_seconds']) ? max(0, (int) $input['elapsed_seconds']) : null;
+        $serverStarted = isset($input['server_started_at']) && is_numeric($input['server_started_at']) ? (int) $input['server_started_at'] : null;
+
+        if ($clientElapsed === null && $serverStarted === null) {
+            return ['bonus' => 0, 'tier' => 'standard', 'total' => $baseXp];
+        }
+
+        $serverElapsed = $serverStarted !== null ? max(0, now()->timestamp - $serverStarted) : null;
+        $elapsed = match (true) {
+            $serverElapsed !== null && $clientElapsed !== null => max($serverElapsed, $clientElapsed),
+            $serverElapsed !== null => $serverElapsed,
+            default => $clientElapsed,
+        };
+
+        $par = max(30, (int) (app(LessonBriefings::class)->for($instance)['par_seconds'] ?? 90));
+        if ($elapsed <= (int) floor($par * 0.6)) {
+            $bonus = (int) round($baseXp * 0.25);
+
+            return ['bonus' => $bonus, 'tier' => 'fast', 'total' => $baseXp + $bonus];
+        }
+        if ($elapsed <= $par) {
+            $bonus = (int) round($baseXp * 0.10);
+
+            return ['bonus' => $bonus, 'tier' => 'ontime', 'total' => $baseXp + $bonus];
+        }
+
+        return ['bonus' => 0, 'tier' => 'standard', 'total' => $baseXp];
     }
 
     /** Tower owns objective replay and the locked level revision; this writer grants streak credit only. */

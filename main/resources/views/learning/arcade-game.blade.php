@@ -12,7 +12,16 @@
         </div>
         <div class="game-controls" tabindex="0" role="region" aria-label="Instructions and pseudocode">
             @if(isset($game['repair']))@include('learning.repair-console')@endif
-            <div class="program-heading"><h3>Pseudocode</h3><span data-arcade-count>0 / {{ $game['maxCommands'] }} instructions</span></div>
+            <div class="program-heading">
+                <h3>Pseudocode</h3>
+                <div class="syntax-switcher" data-syntax-switcher role="group" aria-label="Code syntax style">
+                    <button type="button" data-syntax-style="pseudocode" aria-pressed="true">Pseudocode</button>
+                    <button type="button" data-syntax-style="java" aria-pressed="false">Java</button>
+                    <button type="button" data-syntax-style="php" aria-pressed="false">PHP</button>
+                    <button type="button" data-syntax-style="cpp" aria-pressed="false">C++</button>
+                </div>
+                <span data-arcade-count>0 / {{ $game['maxCommands'] }} instructions</span>
+            </div>
             <p class="first-play-cue" data-first-play-cue></p>
             <div data-arcade-controls class="arcade-controls"></div>
             <ol class="arcade-program-list trace-source" data-arcade-program data-readable-program aria-label="Readable pseudocode" tabindex="0"></ol>

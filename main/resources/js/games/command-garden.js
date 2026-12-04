@@ -1,7 +1,7 @@
 import { mountRepairConsole } from './repair-console.js';
 import { revealGameFeedback } from './workspace.js';
 import { mountMission } from './mission.js';
-import { mountLearningTrace, readableInstruction } from './learning-trace.js';
+import { mountLearningTrace, readableInstruction, mountSyntaxSwitcher, mountGameTimer, formatLoopHeader, formatConditionalClause } from './learning-trace.js';
 import { createIcon } from '../icons.js';
 import { saveCompletion } from './save-completion.js';
 import { programRuleError, mountConceptCheck } from './assessment-challenges.js';
@@ -194,7 +194,7 @@ export function mountGarden(root) {
         if (instance.mode === 'loop') {
             const rule = document.createElement('div');
             rule.className = `trace-rule${loopActive ? ' is-active-loop' : ''}`;
-            rule.textContent = loopActive ? 'repeat 2 times:' : 'Repeat is off.';
+            rule.textContent = formatLoopHeader(loopActive);
             programTrack.append(rule);
         }
         if (program.length === 0) {
@@ -207,7 +207,7 @@ export function mountGarden(root) {
             const number = document.createElement('small'); number.textContent = index + 1;
             const instruction = document.createElement('code');
             let codeText = readableInstruction('command-garden', command);
-            if (instance.mode === 'conditional' && root.querySelector('[data-game-conditional]')?.checked) codeText += '\nif kody.on_crystal():\n    kody.collect()';
+            if (instance.mode === 'conditional' && root.querySelector('[data-game-conditional]')?.checked) codeText += formatConditionalClause();
             instruction.append(renderHighlightedCode(document, codeText));
             step.dataset.instructionIndex = String(index);
             step.append(number, instruction);
@@ -374,6 +374,8 @@ export function mountGarden(root) {
         program.splice(0, program.length, ...instructions);
         changed();
     }, () => running);
+    mountSyntaxSwitcher(root, () => renderProgram());
+    mountGameTimer(root);
     if (repair) repair.reset();
     else { inspector.refresh(); renderBoard(); renderProgram(); }
 }
