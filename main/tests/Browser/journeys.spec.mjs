@@ -244,8 +244,8 @@ test('A01 A02 B03 B05: guest trial, registration, verified play, reading and cou
     expect(JSON.parse(fixture('snapshot', email))).toMatchObject({ xp: 0, levels: 0 });
     await page.goto('/learn/sequences');
     await solveGarden(page);
-    expect(JSON.parse(fixture('snapshot', email))).toMatchObject({ xp: 20, levels: 1, streak: 1 });
-    await expect(page.locator('[data-progress-xp]')).toHaveText('20');
+    expect(JSON.parse(fixture('snapshot', email))).toMatchObject({ xp: 25, levels: 1, streak: 1 });
+    await expect(page.locator('[data-progress-xp]')).toHaveText('25');
     await expect(page.locator('[data-progress-streak]')).toHaveText('1');
     await expect(page.locator('[data-progress-level]')).toHaveText('0 / 80');
     await expect(page.locator('[data-game-feedback]')).toContainText('saved');
@@ -254,7 +254,7 @@ test('A01 A02 B03 B05: guest trial, registration, verified play, reading and cou
     await page.getByRole('button', { name: 'Enroll in course' }).click();
     await page.goto(`/learn/courses/${course.id}/modules/${course.slots[0]}`);
     await page.getByRole('button', { name: 'Mark as read' }).click();
-    expect(JSON.parse(fixture('snapshot', email))).toMatchObject({ xp: 60, completed_lessons: 1 });
+    expect(JSON.parse(fixture('snapshot', email))).toMatchObject({ xp: 65, completed_lessons: 1 });
     await page.locator('[data-journey-next]').click();
     await expect(page).toHaveURL(new RegExp(`/modules/${course.slots[1]}$`));
     expect((await page.locator('[data-coding-game]').boundingBox()).width).toBeGreaterThan(800);
@@ -265,7 +265,7 @@ test('A01 A02 B03 B05: guest trial, registration, verified play, reading and cou
     await page.screenshot({ path: 'storage/app/browser-results/saved-course-next-step.png' });
     await page.reload();
     await solveGarden(page);
-    expect(JSON.parse(fixture('snapshot', email))).toMatchObject({ xp: 100, xp_awards: 3, completed_lessons: 2, streak: 1 });
+    expect(JSON.parse(fixture('snapshot', email))).toMatchObject({ xp: 115, xp_awards: 3, completed_lessons: 2, streak: 1 });
     await audit(page);
 });
 
@@ -521,13 +521,13 @@ test('B05: four creator arcade assessments and a multi-question quiz save valida
     await page.getByRole('button', { name: 'Check answers' }).click();
     await expect(page.locator('[data-quiz-feedback]')).toContainText('try again');
     await expect(page.locator('[data-game-result]')).toBeHidden();
-    expect(JSON.parse(fixture('snapshot', 'arcadelearner@browser.example.test'))).toMatchObject({ xp: 160, xp_awards: 4 });
+    expect(JSON.parse(fixture('snapshot', 'arcadelearner@browser.example.test'))).toMatchObject({ xp: 200, xp_awards: 4 });
     await audit(page);
     await page.getByRole('radio', { name: 'The robot may end up somewhere different', exact: true }).check();
     await page.getByRole('button', { name: 'Check answers' }).click();
     await expect(page.locator('[data-quiz-feedback]')).toContainText('saved');
     await audit(page);
-    expect(JSON.parse(fixture('snapshot', 'arcadelearner@browser.example.test'))).toMatchObject({ xp: 200, xp_awards: 5, streak: 1 });
+    expect(JSON.parse(fixture('snapshot', 'arcadelearner@browser.example.test'))).toMatchObject({ xp: 240, xp_awards: 5, streak: 1 });
 });
 
 for (const [role, destination, link] of [
@@ -602,7 +602,7 @@ test('interactive games edit and preview locally; confirmed runs save through th
     await garden.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(garden.locator('[data-game-feedback]')).toContainText('saved');
     expect(saves).toBe(2);
-    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 20, levels: 1 });
+    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 25, levels: 1 });
     await audit(page);
     await page.screenshot({ path: 'storage/app/browser-results/interactive-garden.png' });
     await page.setViewportSize({ width: 320, height: 1000 });
@@ -611,18 +611,18 @@ test('interactive games edit and preview locally; confirmed runs save through th
     await page.getByRole('button', { name: 'Paint with peach', exact: true }).click();
     await page.getByRole('button', { name: 'Paint column 2, row 2; currently blank', exact: true }).click();
     await expect(page.locator('[data-execution-label]')).toHaveText('Preview');
-    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 20 });
+    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 25 });
     await page.screenshot({ path: 'storage/app/private/game-workspace-evidence/after-lesson-pixel-320.png', fullPage: true });
     await audit(page);
     await page.getByRole('button', { name: 'Run' }).click();
     await expect(page.locator('[data-arcade-output]')).toContainText('saved');
-    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 60 });
+    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 75 });
     await page.goto(`/learn/modules/${manifest.modules['sort-lab']}`);
     for (const position of [1, 2, 2, 3]) await page.getByRole('button', { name: new RegExp(`^Select position ${position},`) }).click();
     await page.getByRole('button', { name: 'Run' }).click();
     await expect(page.locator('[data-arcade-output]')).toContainText('saved');
     await audit(page);
-    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 100 });
+    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 125 });
     await page.goto(`/learn/modules/${manifest.modules['terminal-quest']}`);
     const prompt = page.getByLabel('kody@workspace $', { exact: true });
     for (const command of ['ls', 'cp hello.txt release.txt', 'cat release.txt']) {
@@ -630,12 +630,12 @@ test('interactive games edit and preview locally; confirmed runs save through th
         await expect(prompt).toBeEnabled();
     }
     await expect(page.locator('[data-execution-label]')).toHaveText('Preview');
-    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 100 });
+    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 125 });
     await page.getByRole('button', { name: 'Run' }).click();
     await expect(page.locator('[data-arcade-output]')).toContainText('saved');
     await expect(page.locator('[data-game-result]')).toBeVisible(); await page.locator('[data-result-return]').click();
     await prompt.press('ArrowUp'); await expect(prompt).toHaveValue('cat release.txt');
     await prompt.press('ArrowDown'); await expect(prompt).toHaveValue('');
     await audit(page);
-    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 140, xp_awards: 4 });
+    expect(JSON.parse(fixture('snapshot', 'interactive@browser.example.test'))).toMatchObject({ xp: 175, xp_awards: 4 });
 });
