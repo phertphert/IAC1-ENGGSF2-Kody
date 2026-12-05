@@ -11,25 +11,30 @@
         </div>
         @unless($isQuizBriefing)
             <div class="game-timer-hud" data-game-timer data-par-seconds="{{ $parSeconds }}" role="timer" aria-live="off" aria-label="Speed bonus timer">
-                <div class="timer-head">
-                    <span class="briefing-badge timer-badge">Speed Bonus</span>
-                    <strong class="timer-clock" data-timer-clock>{{ sprintf('%d:%02d', intdiv($parSeconds, 60), $parSeconds % 60) }}</strong>
-                </div>
+                <span class="briefing-badge timer-badge">Speed Bonus</span>
+                <strong class="timer-clock" data-timer-clock>{{ sprintf('%d:%02d', intdiv($parSeconds, 60), $parSeconds % 60) }}</strong>
                 <span class="timer-tier" data-timer-tier>Fast clear: +25% XP</span>
             </div>
         @endunless
     </div>
-    @if(!empty($briefing['teaches']))
-        <div class="briefing-concept">
-            <strong>What this game teaches you</strong>
-            <p>{{ $briefing['teaches'] }}</p>
-        </div>
-    @endif
-    @if(!empty($briefing['steps']))
-        <ol class="briefing-steps" aria-label="How to play">
-            @foreach($briefing['steps'] as $step)
-                <li>{{ $step }}</li>
-            @endforeach
-        </ol>
+    @if(!empty($briefing['teaches']) || !empty($briefing['steps']))
+        <details class="briefing-guide">
+            <summary>Concept &amp; how to play</summary>
+            <div class="briefing-guide-body">
+                @if(!empty($briefing['teaches']))
+                    <div class="briefing-concept">
+                        <strong>What this game teaches you</strong>
+                        <p>{{ $briefing['teaches'] }}</p>
+                    </div>
+                @endif
+                @if(!empty($briefing['steps']))
+                    <ol class="briefing-steps" aria-label="How to play">
+                        @foreach($briefing['steps'] as $step)
+                            <li>{{ $step }}</li>
+                        @endforeach
+                    </ol>
+                @endif
+            </div>
+        </details>
     @endif
 </section>
