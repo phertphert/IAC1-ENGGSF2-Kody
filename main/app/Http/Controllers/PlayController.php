@@ -47,7 +47,9 @@ class PlayController extends Controller
     {
         abort_unless(array_key_exists($level, config('learning.instances')), 404);
         $input = ['program' => $request->validated('program'), 'repeat' => $request->boolean('repeat'), 'conditional' => $request->boolean('conditional'),
-            'assessment_answer' => $request->validated('assessment_answer')];
+            'assessment_answer' => $request->validated('assessment_answer'),
+            'elapsed_seconds' => $request->validated('elapsed_seconds'),
+            'server_started_at' => $request->session()->get('game_started.starter.'.$level)];
 
         return response()->json($progression->record($request->user(), $request->session()->getId(), $level, 'game', $input))->header('Cache-Control', 'no-store');
     }

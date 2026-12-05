@@ -1,6 +1,6 @@
 import { mountRepairConsole } from './repair-console.js';
 import { revealGameFeedback } from './workspace.js';
-import { mountLearningTrace, arcadeTrace, readableInstruction as formatInstruction } from './learning-trace.js';
+import { mountLearningTrace, arcadeTrace, readableInstruction as formatInstruction, mountSyntaxSwitcher, mountGameTimer } from './learning-trace.js';
 import { createIcon } from '../icons.js';
 import { puzzleTemplates, validPuzzle, evaluatePuzzle, renderPuzzle } from './puzzle-games.js';
 import { saveCompletion } from './save-completion.js';
@@ -591,6 +591,8 @@ export function mountArcade(root) {
     });
     inspector = mountLearningTrace(root, game, lines, program => arcadeTrace(game, program, evaluateArcade), render, () => busy);
     repair = mountRepairConsole(root, game, program => { code.value = program.join('\n'); preview(); }, () => busy);
+    mountSyntaxSwitcher(root, () => preview());
+    mountGameTimer(root);
     if (repair) repair.reset();
     else preview();
 }

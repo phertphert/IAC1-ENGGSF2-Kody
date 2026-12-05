@@ -6,6 +6,7 @@ use App\Models\ChallengeTestCase;
 use App\Models\CodingChallenge;
 use App\Models\CodingChallengeRevision;
 use App\Models\User;
+use App\Services\Account\ContentValidators;
 use App\Services\Account\CurrentAccountSession;
 use App\Services\Administration\AuditRecorder;
 use App\Services\Notifications\InAppNotifications;
@@ -104,6 +105,7 @@ class ChallengePublishing
             $revision->update(['review_status' => $decision, 'reviewed_by' => $user->id, 'reviewed_at' => now(), 'review_notes' => $notes]);
             $current->increment('record_version');
             $this->audit($user, $current, 'challenge.reviewed', ['revision' => $revision->number, 'decision' => $decision]);
+            app(ContentValidators::class)->rewardCompletedReview($user, 'challenge', $current->id, $revision->number);
             app(InAppNotifications::class)->challengeReviewed($users->get($current->created_by), $revision);
         });
     }

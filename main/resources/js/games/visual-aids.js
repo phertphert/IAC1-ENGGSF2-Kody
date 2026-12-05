@@ -1,10 +1,10 @@
 // Pure visual/pedagogical helpers over bounded game states. Never executes source code or awards progress.
 
-const TOKEN_PATTERN = /("(?:[^"\\]|\\.)*"|\b(?:kody|canvas|stack|inputs|items|value|text|repeat|times|if|not|ls|cat|cp|add|subtract|multiply|swap|paint|flip|push|pop|duplicate|upper|lower|reverse|trim|append)\b|\b[a-z_][a-z0-9_]*(?=\()|-?\b\d+\b|[=+\-*,()[\]:])/gi;
+const TOKEN_PATTERN = /("(?:[^"\\]|\\.)*"|\$[a-z_][a-z0-9_]*|\b(?:kody|canvas|stack|inputs|items|value|text|shell|std|Collections|StringBuilder|repeat|times|if|not|for|int|new|ls|cat|cp|add|subtract|multiply|swap|paint|flip|push|pop|duplicate|upper|lower|reverse|trim|append)\b|\b[a-z_][a-z0-9_]*(?=\()|-?\b\d+\b|->|::|\+=|\.=|\+\+|[=+\-*,()[\]:;{}!<>])/gi;
 
-const KEYWORDS = new Set(['repeat', 'times', 'if', 'not', 'ls', 'cat', 'cp']);
-const OBJECTS = new Set(['kody', 'canvas', 'stack', 'inputs', 'items', 'value', 'text']);
-const OPS = new Set(['=', '+', '-', '*', ',', '(', ')', '[', ']', ':']);
+const KEYWORDS = new Set(['repeat', 'times', 'if', 'not', 'for', 'int', 'new', 'ls', 'cat', 'cp']);
+const OBJECTS = new Set(['kody', 'canvas', 'stack', 'inputs', 'items', 'value', 'text', 'shell', 'std', 'collections', 'stringbuilder']);
+const OPS = new Set(['=', '+', '-', '*', ',', '(', ')', '[', ']', ':', ';', '{', '}', '!', '<', '>', '->', '::', '+=', '.=', '++']);
 
 export function tokenizeCode(text) {
     if (typeof text !== 'string' || !text.length) return [];
@@ -20,6 +20,7 @@ export function tokenizeCode(text) {
         const lower = value.toLowerCase();
         let type = 'plain';
         if (value.startsWith('"')) type = 'str';
+        else if (value.startsWith('$')) type = 'obj';
         else if (/^-?\d+$/.test(value)) type = 'num';
         else if (OPS.has(value)) type = 'op';
         else if (KEYWORDS.has(lower)) type = 'kw';

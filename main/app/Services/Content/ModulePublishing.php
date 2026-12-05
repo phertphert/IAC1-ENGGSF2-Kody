@@ -5,6 +5,7 @@ namespace App\Services\Content;
 use App\Models\LearningModule;
 use App\Models\ModuleRevision;
 use App\Models\User;
+use App\Services\Account\ContentValidators;
 use App\Services\Account\CurrentAccountSession;
 use App\Services\Administration\AuditRecorder;
 use App\Services\Games\GameAssessment;
@@ -49,6 +50,7 @@ class ModulePublishing
                     $uploaded[] = $asset;
                     $attachments[] = $asset;
                 }
+                app(YouTubeOwnership::class)->assertOwnedByCreator($user, $data['video_url'] ?? null);
                 ModuleRevision::create(['module_id' => $current->id, 'number' => $number,
                     'title' => $data['title'], 'description' => $data['description'], 'content' => $data['content'],
                     'type' => $data['type'], 'video_url' => $data['video_url'] ?? null, 'attachments' => $attachments,
@@ -115,6 +117,7 @@ class ModulePublishing
             }
             $current->update($changes);
             $this->audit($user, $current, 'module.reviewed', ['revision' => $revision->number, 'decision' => $decision]);
+            app(ContentValidators::class)->rewardCompletedReview($user, 'module', $current->id, $revision->number);
             app(InAppNotifications::class)->moduleReviewed($users->get($current->created_by), $revision);
         });
     }

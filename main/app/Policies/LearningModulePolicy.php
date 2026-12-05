@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Models\LearningModule;
 use App\Models\User;
+use App\Services\Account\ContentValidators;
 
 class LearningModulePolicy
 {
@@ -41,7 +42,10 @@ class LearningModulePolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->active($user) && in_array($user->account_role, [Role::Moderator, Role::Administrator], true);
+        return $this->active($user) && (
+            in_array($user->account_role, [Role::Moderator, Role::Administrator], true)
+            || app(ContentValidators::class)->isApproved($user)
+        );
     }
 
     public function review(User $user, LearningModule $module): bool
@@ -51,6 +55,9 @@ class LearningModulePolicy
 
     public function moderate(User $user, LearningModule $content): bool
     {
-        return $this->review($user, $content) && in_array($content->status, ['Published', 'Archived'], true);
+        return $this->active($user)
+            && in_array($user->account_role, [Role::Moderator, Role::Administrator], true)
+            && $content->created_by !== $user->id
+            && in_array($content->status, ['Published', 'Archived'], true);
     }
 }

@@ -52,6 +52,10 @@ class LearningCoursePolicy
 
     public function moderate(User $user, LearningCourse $content): bool
     {
-        return $this->review($user, $content) && in_array($content->status, ['Published', 'Archived'], true);
+        return $user->account_status === AccountStatus::Active
+            && $user->email_verified_at !== null
+            && in_array($user->account_role, [Role::Moderator, Role::Administrator], true)
+            && $content->created_by !== $user->id
+            && in_array($content->status, ['Published', 'Archived'], true);
     }
 }

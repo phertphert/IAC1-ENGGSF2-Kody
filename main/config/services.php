@@ -7,6 +7,8 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'youtube_ownership_required' => env('YOUTUBE_OWNERSHIP_REQUIRED', false),
+        'youtube_api_key' => env('YOUTUBE_API_KEY'),
     ],
 
     /*

@@ -7,6 +7,14 @@
 <div data-live-preview class="profile-preview-layout"><form class="account-form" method="post" action="{{ route('creator-profile.update') }}">@csrf @method('put')
 <input type="hidden" name="record_version" value="{{ old('record_version', $profile?->record_version ?? 0) }}">
 <label>Line of work<input name="headline" maxlength="100" value="{{ old('headline', $profile?->headline) }}" placeholder="For example: software developer and programming tutor"></label>
+<div class="form-row">
+    <label>Organization / Institution (optional)<input name="organization" maxlength="120" value="{{ old('organization', $profile?->organization) }}" placeholder="University, company, or independent"></label>
+    <label>Years of experience (optional)<input type="number" name="years_experience" min="0" max="80" value="{{ old('years_experience', $profile?->years_experience) }}" placeholder="e.g. 5"></label>
+</div>
+<div class="form-row">
+    <label>Expertise areas (optional)<input name="expertise_areas" maxlength="255" value="{{ old('expertise_areas', $profile?->expertise_areas) }}" placeholder="e.g. Java, Algorithms, Web Development"></label>
+    <label>Teaching languages (optional)<input name="teaching_languages" maxlength="120" value="{{ old('teaching_languages', $profile?->teaching_languages) }}" placeholder="e.g. English, Filipino"></label>
+</div>
 <label>Qualifications and credentials (public summary)<textarea name="qualifications" maxlength="1000" rows="3" placeholder="Degrees, teaching certifications, or relevant professional credentials">{{ old('qualifications', $profile?->qualifications) }}</textarea><small>Optional public summary shown on your profile. Private uploaded verification files are never exposed.</small></label>
 <label>About you<textarea name="bio" maxlength="1000" rows="4">{{ old('bio', $profile?->bio) }}</textarea></label>
 <label>Experience and accomplishments<textarea name="accomplishments" maxlength="1000" rows="4">{{ old('accomplishments', $profile?->accomplishments) }}</textarea></label>

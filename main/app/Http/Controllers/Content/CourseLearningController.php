@@ -15,6 +15,7 @@ use App\Services\Content\CourseLearning;
 use App\Services\Content\LearningHistory;
 use App\Services\Engagement\ContentFeedback;
 use App\Services\Gamification\TowerProgression;
+use App\Services\Gamification\VerifiedCertificates;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -103,10 +104,11 @@ class CourseLearningController extends Controller
         return response()->view('learning.my-courses', compact('enrollments', 'courseProgress', 'recentModules', 'moduleProgress', 'filters', 'bookmarkContent', 'reviewItems', 'reviewLevels', 'bookmarkedCourseIds', 'bookmarkedModuleIds'))->header('Cache-Control', 'no-store, private');
     }
 
-    public function show(Request $request, LearningCourse $course, CourseLearning $learning, ContentFeedback $feedback): Response
+    public function show(Request $request, LearningCourse $course, CourseLearning $learning, ContentFeedback $feedback, VerifiedCertificates $certificates): Response
     {
         $data = $learning->outline($request->user(), $request->session()->getId(), $course->id);
         $data['feedback'] = $feedback->read($request->user(), $request->session()->getId(), 'course', $course->id, true);
+        $data['certificateStatus'] = $certificates->status($request->user(), $data['course']);
 
         return response()->view('learning.course', $data)->header('Cache-Control', 'no-store, private');
     }

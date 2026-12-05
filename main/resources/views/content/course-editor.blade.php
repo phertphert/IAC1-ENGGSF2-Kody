@@ -9,7 +9,30 @@
 <section class="review-page page-width">
 @if($course?->isWithdrawn())<p class="lesson-note">Staff withdrawal is active. Learner access is blocked. Draft corrections, publication review and creator archival do not lift this block; only staff restoration can do that.</p>@endif
 <a class="quiet-link" href="{{ route('courses.index') }}"><x-action-icon name="left"/> Your courses</a><h1>{{ $course ? 'Edit course' : 'Create a course' }}</h1><p>Set a learning goal, then choose and order your lessons.</p>
-@if(!empty($starter))<p class="lesson-note">This course plan is unsaved. Customize its title, then select your approved lesson versions in this order: {{ collect($starter['lessons'])->map(fn ($slug) => config('creator-examples.'.$slug.'.title'))->join(', ') }}. <a class="quiet-link" href="{{ route('curriculum.index') }}">Return to the lesson examples</a></p>@endif
+@unless($course)
+    <details class="starter-library course-template-picker" @if(!empty($starter)) open @endif>
+        <summary>Optional course template (Beginner course plans)</summary>
+        <p class="field-hint">Start blank or prefill your course title, summary, category, and suggested lesson sequence from an optional beginner template.</p>
+        <div class="starter-grid">
+            <a class="starter-card {{ empty($starter) ? 'is-selected-template' : '' }}" href="{{ route('courses.create') }}">
+                <h3>Blank course</h3>
+                <p>Write your own course title, description, and custom module sequence from scratch.</p>
+                <span>{{ empty($starter) ? 'Selected' : 'Start blank' }}</span>
+            </a>
+            @foreach(config('curriculum', []) as $templateSlug => $templatePack)
+                @php
+                    $isSelectedTemplate = request('curriculum') === $templateSlug;
+                @endphp
+                <a class="starter-card {{ $isSelectedTemplate ? 'is-selected-template' : '' }}" href="{{ route('courses.create', ['curriculum' => $templateSlug]) }}">
+                    <h3>{{ $templatePack['title'] }}</h3>
+                    <p>{{ $templatePack['description'] }}</p>
+                    <span>{{ $templatePack['difficulty'] }} · {{ count($templatePack['lessons'] ?? []) }} lessons · {{ $isSelectedTemplate ? 'Selected' : 'Use template' }}</span>
+                </a>
+            @endforeach
+        </div>
+    </details>
+@endunless
+@if(!empty($starter))<p class="lesson-note">This course plan is unsaved. Customize its title, then select your approved lesson versions in this order: {{ collect($starter['lessons'])->map(fn ($slug) => config('creator-examples.'.$slug.'.title'))->join(', ') }}.</p>@endif
 
     @include('layouts.form-errors')
     @if($revision)<p class="step-pill">Revision {{ $revision->number }} · {{ $revision->review_status }}</p>@if($revision->review_notes)<p class="lesson-note">{{ $revision->review_notes }}</p>@endif @endif

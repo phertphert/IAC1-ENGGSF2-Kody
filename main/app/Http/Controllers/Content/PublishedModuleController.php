@@ -24,6 +24,7 @@ class PublishedModuleController extends Controller
         if (! $access['accessible']) {
             return response()->view('transactions.access-preview', $access + ['kind' => 'module'])->header('Cache-Control', 'no-store, private');
         }
+        $request->session()->put('game_started.module.'.$module->id, now()->timestamp);
 
         return response()->view('content.published', ['module' => $access['participant'] ? $access['target'] : null, 'revision' => $access['revision'], 'participant' => $access['participant'],
             'articleRead' => DB::table('module_read_completions')->where('user_id', $request->user()->id)->where('module_id', $module->id)->exists(),
@@ -33,7 +34,9 @@ class PublishedModuleController extends Controller
     public function game(CompleteGameRequest $request, LearningModule $module, int $revision, LearningProgression $progression): JsonResponse
     {
         $input = ['program' => $request->validated('program'), 'repeat' => $request->boolean('repeat'), 'conditional' => $request->boolean('conditional'),
-            'assessment_answer' => $request->validated('assessment_answer')];
+            'assessment_answer' => $request->validated('assessment_answer'),
+            'elapsed_seconds' => $request->validated('elapsed_seconds'),
+            'server_started_at' => $request->session()->get('game_started.module.'.$module->id)];
 
         return response()->json($progression->recordModule($request->user(), $request->session()->getId(), $module->id, $revision, 'game', $input))->header('Cache-Control', 'no-store');
     }

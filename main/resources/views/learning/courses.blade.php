@@ -30,9 +30,10 @@
                 <a class="quiet-link" href="{{ route('course-learning.catalog') }}">Clear filters</a>
             @endif
             <span class="filter-summary">{{ $courses->total() }} {{ $courses->total() === 1 ? 'course' : 'courses' }} found</span>
+            <x-view-toggle target="catalog-courses" default="grid" label="Course catalog layout"/>
         </div>
     </form>
-    <div class="catalog-results">
+    <div class="catalog-results" data-view-container="catalog-courses" data-view-mode="grid">
         @forelse($courses as $revision)
             @php
                 $canReview = auth()->user()?->can('viewAny', \App\Models\LearningCourse::class);

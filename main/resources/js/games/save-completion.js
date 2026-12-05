@@ -6,11 +6,16 @@ export async function saveCompletion(root, input) {
         if (!root.closest?.('[data-tower-level]')) publishFeedback(root, 'Objective complete! This is local practice; no account progress or rewards were saved.', 'success', false, null, null, true);
         return '';
     }
+    const payload = { ...input };
+    const elapsedRaw = root.dataset?.elapsedSeconds;
+    if (elapsedRaw !== undefined && /^\d+$/.test(elapsedRaw)) {
+        payload.elapsed_seconds = Number(elapsedRaw);
+    }
     try {
         const response = await fetch(root.dataset.completionUrl, {
             method: 'POST', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(10000),
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-            body: JSON.stringify(input),
+            body: JSON.stringify(payload),
         });
         if (!response.ok) {
             const message = 'This win wasn’t saved. Check that you’re signed in and this level is unlocked, then try again.';

@@ -17,6 +17,10 @@ class SaveCreatorProfileRequest extends FormRequest
         return [
             'record_version' => ['required', 'integer', 'min:0'],
             'headline' => ['nullable', 'string', 'max:100', 'not_regex:/\x00/'],
+            'organization' => ['nullable', 'string', 'max:120', 'not_regex:/\x00/'],
+            'expertise_areas' => ['nullable', 'string', 'max:255', 'not_regex:/\x00/'],
+            'years_experience' => ['nullable', 'integer', 'min:0', 'max:80'],
+            'teaching_languages' => ['nullable', 'string', 'max:120', 'not_regex:/\x00/'],
             'bio' => ['nullable', 'string', 'max:1000', 'not_regex:/\x00/'],
             'accomplishments' => ['nullable', 'string', 'max:1000', 'not_regex:/\x00/'],
             'qualifications' => ['nullable', 'string', 'max:1000', 'not_regex:/\x00/'],

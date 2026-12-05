@@ -13,7 +13,16 @@
     </div>
     <div class="game-controls" tabindex="0" role="region" aria-label="Instructions and pseudocode">
         @if(isset($game['repair']))@include('learning.repair-console')@endif
-        <div class="program-heading"><h3>Pseudocode</h3><span data-game-progress>0 / {{ $game['maxCommands'] }} instructions</span></div>
+        <div class="program-heading">
+            <h3>Pseudocode</h3>
+            <div class="syntax-switcher" data-syntax-switcher role="group" aria-label="Code syntax style">
+                <button type="button" data-syntax-style="pseudocode" aria-pressed="true">Pseudocode</button>
+                <button type="button" data-syntax-style="java" aria-pressed="false">Java</button>
+                <button type="button" data-syntax-style="php" aria-pressed="false">PHP</button>
+                <button type="button" data-syntax-style="cpp" aria-pressed="false">C++</button>
+            </div>
+            <span data-game-progress>0 / {{ $game['maxCommands'] }} instructions</span>
+        </div>
         <p class="first-play-cue">Add moves below. Kody moves when you press Run.</p>
         <div class="command-buttons" aria-label="Add movement instructions"><button type="button" data-command="up" aria-label="Add up"><x-action-icon name="up"/><span>Up</span></button><button type="button" data-command="left" aria-label="Add left"><x-action-icon name="left"/><span>Left</span></button><button type="button" data-command="down" aria-label="Add down"><x-action-icon name="down"/><span>Down</span></button><button type="button" data-command="right" aria-label="Add right"><x-action-icon name="right"/><span>Right</span></button></div>
         @if($game['mode'] === 'loop' || ($designerShell ?? false))<label class="game-option"><input type="checkbox" data-game-repeat @checked($game['repair']['repeat'] ?? false)> Repeat my instructions 2 times</label>@endif

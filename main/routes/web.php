@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Account\AccountArchivalController;
 use App\Http\Controllers\Account\AccountDeletionController;
+use App\Http\Controllers\Account\ContentValidatorController;
 use App\Http\Controllers\Account\ContributorApplicationController;
 use App\Http\Controllers\Account\ContributorReviewController;
 use App\Http\Controllers\Account\CreatorErasureController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Content\ModuleReviewController;
 use App\Http\Controllers\Content\ModuleStudioController;
 use App\Http\Controllers\Content\PublishedModuleController;
 use App\Http\Controllers\Engagement\ContentReactionController;
+use App\Http\Controllers\Gamification\CertificateController;
 use App\Http\Controllers\Gamification\LeaderboardController;
 use App\Http\Controllers\Gamification\WeeklyEventStudioController;
 use App\Http\Controllers\HelpController;
@@ -72,13 +74,21 @@ Route::middleware(['auth', 'account.session'])->group(function (): void {
 
 Route::get('/creators/{creator}', [CreatorProfileController::class, 'show'])
     ->whereNumber('creator')->middleware(OptionalAccountSession::class)->name('creators.show');
+Route::get('/certificates/verify/{code}', [CertificateController::class, 'verify'])
+    ->where('code', '[A-Za-z0-9-]+')->middleware(OptionalAccountSession::class)->name('certificates.verify');
 Route::middleware(['auth', 'account.session'])->group(function (): void {
+    Route::post('/creators/{creator}/ratings', [CreatorProfileController::class, 'rate'])->whereNumber('creator')->middleware('throttle:10,1,creator-rate:')->name('creators.rate');
+    Route::get('/learn/courses/{course}/certificate', [CertificateController::class, 'download'])->whereNumber('course')->middleware('throttle:10,1,cert-download:')->name('certificates.download');
     Route::get('/account/public-profile', [CreatorProfileController::class, 'edit'])->name('creator-profile.edit');
     Route::post('/account/public-profile/badge-request', [CreatorProfileController::class, 'requestBadge'])->middleware('throttle:3,60,creator-badge-request:')->name('creator-profile.badge-request');
     Route::post('/account/public-profile/credentials', [CreatorProfileController::class, 'uploadCredentials'])->middleware('throttle:5,1,creator-credentials:')->name('creator-profile.credentials.store');
     Route::put('/account/public-profile', [CreatorProfileController::class, 'update'])->middleware('throttle:10,1,creator-profile:')->name('creator-profile.update');
     Route::get('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'show'])->whereNumber('creator')->name('creator-badges.show');
     Route::put('/manage/creator-badges/{creator}', [CreatorBadgeController::class, 'update'])->whereNumber('creator')->middleware('throttle:6,1,creator-badge:')->name('creator-badges.update');
+    Route::get('/account/content-validator', [ContentValidatorController::class, 'show'])->name('validator.application.show');
+    Route::post('/account/content-validator', [ContentValidatorController::class, 'store'])->middleware('throttle:5,1,validator-apply:')->name('validator.application.store');
+    Route::get('/manage/content-validators', [ContentValidatorController::class, 'index'])->name('validator.reviews.index');
+    Route::post('/manage/content-validators/{application}', [ContentValidatorController::class, 'decide'])->whereNumber('application')->middleware('throttle:10,1,validator-review:')->name('validator.reviews.decide');
 });
 
 Route::get('/', [TowerController::class, 'index'])->middleware(OptionalAccountSession::class)->name('home');

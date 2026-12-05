@@ -1,9 +1,160 @@
 // Presentation over the same bounded interpreters used by Run. No source is executed here.
-export function readableInstruction(template, command) {
+const SYNTAX_KEY = 'kody-syntax-style';
+export const SYNTAX_STYLES = ['pseudocode', 'java', 'php', 'cpp'];
+
+export function getSyntaxStyle(win = typeof window !== 'undefined' ? window : null) {
+    try {
+        const stored = win?.localStorage?.getItem(SYNTAX_KEY);
+        if (SYNTAX_STYLES.includes(stored)) return stored;
+    } catch {}
+    return 'pseudocode';
+}
+
+export function setSyntaxStyle(style, win = typeof window !== 'undefined' ? window : null) {
+    const next = SYNTAX_STYLES.includes(style) ? style : 'pseudocode';
+    try { win?.localStorage?.setItem(SYNTAX_KEY, next); } catch {}
+    win?.dispatchEvent?.(new win.CustomEvent('kody:syntax-change', { detail: { style: next } }));
+    return next;
+}
+
+export function mountSyntaxSwitcher(root, onChange) {
+    const doc = root.ownerDocument;
+    const win = doc?.defaultView;
+    const switcher = root.querySelector('[data-syntax-switcher]');
+    if (!switcher) return;
+    const sync = (style) => {
+        switcher.querySelectorAll('[data-syntax-style]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.syntaxStyle === style));
+        });
+    };
+    sync(getSyntaxStyle(win));
+    switcher.addEventListener('click', event => {
+        const button = event.target.closest('[data-syntax-style]');
+        if (!button) return;
+        const next = setSyntaxStyle(button.dataset.syntaxStyle, win);
+        sync(next);
+        onChange?.(next);
+    });
+    win?.addEventListener('kody:syntax-change', event => {
+        const style = event.detail?.style ?? getSyntaxStyle(win);
+        sync(style);
+        onChange?.(style);
+    });
+}
+
+export function mountGameTimer(root) {
+    const hud = root.querySelector('[data-game-timer]');
+    if (!hud) return { reset: () => {}, elapsed: () => null };
+    const win = root.ownerDocument?.defaultView;
+    const par = Math.max(30, Number(hud.dataset.parSeconds) || 90);
+    const fastCutoff = Math.floor(par * 0.6);
+    const clock = hud.querySelector('[data-timer-clock]');
+    const tier = hud.querySelector('[data-timer-tier]');
+    let startedAt = Date.now();
+    let stopped = false;
+
+    const formatClock = (seconds) => {
+        const clamped = Math.max(0, Math.floor(seconds));
+        return `${Math.floor(clamped / 60)}:${String(clamped % 60).padStart(2, '0')}`;
+    };
+    const update = () => {
+        const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+        root.dataset.elapsedSeconds = String(elapsed);
+        const remaining = Math.max(0, par - elapsed);
+        if (clock) clock.textContent = formatClock(remaining);
+        if (tier) {
+            if (elapsed <= fastCutoff) {
+                tier.textContent = 'Fast clear: +25% XP';
+                hud.dataset.speedTier = 'fast';
+            } else if (elapsed <= par) {
+                tier.textContent = 'On-time clear: +10% XP';
+                hud.dataset.speedTier = 'ontime';
+            } else {
+                tier.textContent = 'Standard XP (no penalty)';
+                hud.dataset.speedTier = 'standard';
+            }
+        }
+    };
+    update();
+    const interval = win ? win.setInterval(() => {
+        if (!root.isConnected) { win.clearInterval(interval); return; }
+        if (!stopped) update();
+    }, 1000) : null;
+    root.addEventListener('kody:completed', () => { stopped = true; update(); });
+    return {
+        reset: () => { startedAt = Date.now(); stopped = false; update(); },
+        elapsed: () => Math.max(0, Math.floor((Date.now() - startedAt) / 1000)),
+    };
+}
+
+export function formatLoopHeader(active, style = getSyntaxStyle()) {
+    if (!active) return 'Repeat is off.';
+    if (style === 'java') return 'for (int i = 0; i < 2; i++) {';
+    if (style === 'php') return 'for ($i = 0; $i < 2; $i++) {';
+    if (style === 'cpp') return 'for (int i = 0; i < 2; ++i) {';
+    return 'repeat 2 times:';
+}
+
+export function formatConditionalClause(style = getSyntaxStyle()) {
+    if (style === 'java') return '\nif (kody.onCrystal()) { kody.collect(); }';
+    if (style === 'php') return '\nif ($kody->onCrystal()) { $kody->collect(); }';
+    if (style === 'cpp') return '\nif (kody.onCrystal()) { kody.collect(); }';
+    return '\nif kody.on_crystal():\n    kody.collect()';
+}
+
+function camelDirection(command) {
+    return command ? command[0].toUpperCase() + command.slice(1) : '';
+}
+
+export function readableInstruction(template, command, style = getSyntaxStyle()) {
     const [operation, ...args] = command.split(' ');
     const rest = args.join(' ');
+    const opSymbol = { add: '+', subtract: '-', multiply: '*' }[operation] ?? '?';
+
+    if (style === 'java') {
+        if (template === 'command-garden') return `kody.move${camelDirection(command)}();`;
+        if (template === 'number-machine') return `value = value ${opSymbol} ${rest};`;
+        if (template === 'pixel-studio') return `canvas.paint(${args[0]}, ${args[1]}, ${JSON.stringify(args[2])});`;
+        if (template === 'sort-lab') return `Collections.swap(items, ${args[0]}, ${args[1]});`;
+        if (template === 'logic-switchboard') return `inputs[${rest}] = !inputs[${rest}];`;
+        if (template === 'string-forge') {
+            if (operation === 'append') return `text = text + ${JSON.stringify(rest)};`;
+            return { upper: 'text = text.toUpperCase();', lower: 'text = text.toLowerCase();', trim: 'text = text.trim();', reverse: 'text = new StringBuilder(text).reverse().toString();' }[operation] ?? `text = ${operation}(text);`;
+        }
+        if (template === 'memory-trail') return { push: `stack.push(${rest});`, pop: 'stack.pop();', duplicate: 'stack.push(stack.peek());', swap: 'stack.swapTop();' }[operation] ?? `${command};`;
+        return `shell.exec(${JSON.stringify(command)});`;
+    }
+
+    if (style === 'php') {
+        if (template === 'command-garden') return `$kody->move${camelDirection(command)}();`;
+        if (template === 'number-machine') return `$value = $value ${opSymbol} ${rest};`;
+        if (template === 'pixel-studio') return `$canvas->paint(${args[0]}, ${args[1]}, ${JSON.stringify(args[2])});`;
+        if (template === 'sort-lab') return `swap($items, ${args[0]}, ${args[1]});`;
+        if (template === 'logic-switchboard') return `$inputs[${rest}] = !$inputs[${rest}];`;
+        if (template === 'string-forge') {
+            if (operation === 'append') return `$text .= ${JSON.stringify(rest)};`;
+            return { upper: '$text = strtoupper($text);', lower: '$text = strtolower($text);', trim: '$text = trim($text);', reverse: '$text = strrev($text);' }[operation] ?? `$text = ${operation}($text);`;
+        }
+        if (template === 'memory-trail') return { push: `array_push($stack, ${rest});`, pop: 'array_pop($stack);', duplicate: '$stack[] = end($stack);', swap: 'swap_top($stack);' }[operation] ?? `${command};`;
+        return `shell_exec(${JSON.stringify(command)});`;
+    }
+
+    if (style === 'cpp') {
+        if (template === 'command-garden') return `kody.move${camelDirection(command)}();`;
+        if (template === 'number-machine') return `value = value ${opSymbol} ${rest};`;
+        if (template === 'pixel-studio') return `canvas.paint(${args[0]}, ${args[1]}, ${JSON.stringify(args[2])});`;
+        if (template === 'sort-lab') return `std::swap(items[${args[0]}], items[${args[1]}]);`;
+        if (template === 'logic-switchboard') return `inputs[${rest}] = !inputs[${rest}];`;
+        if (template === 'string-forge') {
+            if (operation === 'append') return `text += ${JSON.stringify(rest)};`;
+            return { upper: 'text = toUpper(text);', lower: 'text = toLower(text);', trim: 'text = trim(text);', reverse: 'std::reverse(text.begin(), text.end());' }[operation] ?? `text = ${operation}(text);`;
+        }
+        if (template === 'memory-trail') return { push: `stack.push(${rest});`, pop: 'stack.pop();', duplicate: 'stack.push(stack.top());', swap: 'swapTop(stack);' }[operation] ?? `${command};`;
+        return `system(${JSON.stringify(command)});`;
+    }
+
     if (template === 'command-garden') return `kody.move_${command}()`;
-    if (template === 'number-machine') return `value = value ${{ add: '+', subtract: '-', multiply: '*' }[operation] ?? '?'} ${rest}`;
+    if (template === 'number-machine') return `value = value ${opSymbol} ${rest}`;
     if (template === 'pixel-studio') return `canvas.paint(${args[0]}, ${args[1]}, ${JSON.stringify(args[2])})`;
     if (template === 'sort-lab') return `swap(items, ${args[0]}, ${args[1]})`;
     if (template === 'logic-switchboard') return `inputs[${rest}] = not inputs[${rest}]`;
