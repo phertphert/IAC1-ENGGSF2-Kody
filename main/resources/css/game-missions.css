@@ -798,6 +798,9 @@
 .game-card.play-panes[data-play-stacked] :is(.garden-workbench, .arcade-workbench) {
     grid-template: minmax(5.5rem, 1fr) minmax(0, 1.2fr) / minmax(0, 1fr);
 }
+.game-card.play-panes.garden-game[data-play-stacked] .garden-workbench {
+    grid-template-rows: minmax(max-content, .85fr) minmax(0, 1.15fr);
+}
 .play-panes[data-play-stacked] .play-tool > .play-tool-panel { width: calc(100% - 1.25rem); }
 .play-panes[data-play-stacked] :is(.game-world, .arcade-scene) { padding: .5rem; }
 .play-panes[data-play-stacked] .game-board { width: min(100%, 9rem); }
@@ -817,9 +820,6 @@
     .arcade-page .practice-header { margin-block-end: .25rem; }
     .arcade-page .arcade-station { margin-block-start: 0; }
     .arcade-page .arcade-station > .play-panes { margin-block-start: .25rem; }
-    .game-card.play-panes.garden-game[data-play-stacked] .garden-workbench {
-        grid-template-rows: minmax(8rem, .85fr) minmax(0, 1.15fr);
-    }
     .play-panes.garden-game .command-buttons {
         grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: .25rem .5rem; gap: .375rem;
     }
