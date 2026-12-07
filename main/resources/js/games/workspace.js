@@ -213,9 +213,17 @@ export function mountGameWorkspace(root) {
     }
 
     fit();
-    const observer = new ResizeObserver(fit);
+    let pendingFit = null;
+    const scheduleFit = () => {
+        if (pendingFit !== null) return;
+        pendingFit = win.requestAnimationFrame(() => {
+            pendingFit = null;
+            fit();
+        });
+    };
+    const observer = new ResizeObserver(scheduleFit);
     observer.observe(root);
     const program = root.querySelector('.play-program-scroll');
     if (program) observer.observe(program);
-    win.addEventListener('resize', fit);
+    win.addEventListener('resize', scheduleFit);
 }

@@ -87,6 +87,11 @@ test('challenge instructions scroll separately on desktop and link to the soluti
         await sample.locator('summary').press('Enter');
         await expect(sample.locator('pre').first()).toBeVisible();
         await problem.evaluate(element => { element.scrollTop = 0; });
+        const timer = panel.locator('[data-challenge-timer]');
+        await expect(timer).toBeVisible();
+        await timer.getByRole('button', { name: 'Pause' }).click();
+        await expect(timer.locator('[data-challenge-timer-status]')).toHaveText('Paused');
+        await timer.getByRole('button', { name: 'Resume' }).click();
         await page.screenshot({ path: testInfo.outputPath(`${name}-desktop.png`) });
 
         await page.setViewportSize({ width: 390, height: 740 });
@@ -106,11 +111,14 @@ test('arcade lobby quiz cabinet automatically checks choices blanks and matching
     await expect(page.locator('.practice-activity-grid a')).toHaveCount(11); await audit(page);
     await page.screenshot({ path: 'storage/app/browser-results/arcade-cabinet-lobby.png', fullPage: true });
     const quiz = page.locator('[data-practice-quiz]');
+    await expect(quiz.locator('[data-quiz-timer]')).toBeVisible();
     await quiz.getByLabel('True', { exact: true }).check(); await quiz.getByRole('button', { name: 'Next question', exact: true }).click(); await quiz.getByLabel('Your short answer').fill(' IF '); await quiz.getByRole('button', { name: 'Next question', exact: true }).click();
     for (const [label, value] of [['Loop', 'loop'], ['Variable', 'variable'], ['Condition', 'condition']]) await quiz.getByLabel(label, { exact: true }).selectOption(value);
     await page.setViewportSize({ width: 320, height: 740 }); await audit(page);
     await quiz.getByRole('button', { name: 'Check answers' }).click();
     const result = page.locator('[data-game-result]'); await expect(result).toBeVisible(); await expect(result.locator('[data-result-message]')).toContainText('local practice');
+    await expect(result.locator('[data-result-stats]')).toBeVisible();
+    await expect(result.locator('[data-result-stats]')).toContainText(/Rank/);
     await audit(page); await result.locator('[data-result-return]').click();
     await expect(quiz.getByRole('button', { name: 'Check answers' })).toBeFocused(); expect(writes).toEqual([]);
 });

@@ -1,12 +1,25 @@
 @pushOnce('page-scripts', 'play')
     @vite('resources/js/play.js')
 @endPushOnce
+@php
+    $quizQuestions = app(\App\Services\Games\QuizAuthoring::class)->questions($quiz);
+    $quizParSeconds = max(30, count($quizQuestions) * 25);
+@endphp
 <section class="practice-quiz" data-practice-quiz="{{ json_encode($quiz, JSON_THROW_ON_ERROR) }}" @if(isset($completionUrl) || isset($module)) data-completion-url="{{ $completionUrl ?? route('play.quiz', $module) }}" @endif aria-label="Practice quiz">
     <div class="game-heading"><div><p class="overline">Concept check</p><h2>{{ $quiz['title'] }}</h2></div></div>
     @include('learning.briefing', ['game' => $quiz])
     @include('learning.activity-reference', ['game' => $quiz])
+    <div class="quiz-challenge-bar" data-quiz-timer data-par-seconds="{{ $quizParSeconds }}" role="timer" aria-live="off" aria-label="Quiz challenge timer">
+        <div class="quiz-timer-meta">
+            <span class="quiz-timer-badge">Quiz Sprint</span>
+            <strong class="timer-clock" data-quiz-clock>{{ sprintf('%d:%02d', intdiv($quizParSeconds, 60), $quizParSeconds % 60) }}</strong>
+            <span class="quiz-timer-tier" data-quiz-tier>Beat the clock for S-Rank</span>
+            <span class="quiz-focus-pill" data-quiz-focus data-switched="false">Focused</span>
+        </div>
+        <div class="quiz-timer-track" aria-hidden="true"><span class="quiz-timer-fill" data-quiz-bar></span></div>
+    </div>
     <nav data-quiz-navigation aria-label="Quiz questions"></nav>
-    <form>@foreach(app(\App\Services\Games\QuizAuthoring::class)->questions($quiz) as $question)<fieldset data-quiz-question="{{ $question['id'] }}"><legend>{{ $loop->count > 1 ? $loop->iteration.'. ' : '' }}{{ $question['question'] }}</legend>
+    <form>@foreach($quizQuestions as $question)<fieldset data-quiz-question="{{ $question['id'] }}"><legend>{{ $loop->count > 1 ? $loop->iteration.'. ' : '' }}{{ $question['question'] }}</legend>
     @if(($question['type'] ?? 'choice') === 'blank')
         <label>Your short answer<input data-blank-answer type="text" maxlength="100" autocomplete="off"></label><p class="field-hint">{{ $question['case_sensitive'] ? 'Letter case matters. Extra spaces are ignored.' : 'Letter case and extra spaces are ignored.' }}</p>
     @elseif(($question['type'] ?? 'choice') === 'matching')

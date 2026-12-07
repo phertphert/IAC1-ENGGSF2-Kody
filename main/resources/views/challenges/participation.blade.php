@@ -1,7 +1,27 @@
 <section id="solution" data-quest-participation aria-labelledby="solution-heading">
+    @php
+        $targetMinutes = match (strtolower((string) $revision->difficulty)) {
+            'hard' => 40,
+            'medium' => 25,
+            default => 15,
+        };
+    @endphp
     <div class="challenge-pane-heading">
         <h2 id="solution-heading">Your solution</h2>
         <p class="challenge-attempt-budget"><strong>{{ 3 - ($participation->attempts ?? 0) }} / 3</strong> attempts left<span class="sr-only"> for {{ $attemptScope }}</span></p>
+    </div>
+    <div class="challenge-timer-bar" data-challenge-timer data-target-minutes="{{ $targetMinutes }}" data-challenge-key="rev-{{ $revision->id }}" role="region" aria-label="Challenge pace timer">
+        <div class="challenge-timer-main">
+            <span class="challenge-timer-label">Pace timer</span>
+            <strong class="challenge-timer-clock" data-challenge-timer-clock>{{ sprintf('%02d:00', $targetMinutes) }}</strong>
+            <span class="challenge-timer-status" data-challenge-timer-status>Sprint pace</span>
+            <span class="challenge-focus-pill" data-challenge-focus data-switched="false">Focused</span>
+        </div>
+        <div class="challenge-timer-actions">
+            <button type="button" class="button button-secondary button-small" data-challenge-timer-toggle aria-pressed="false">Pause</button>
+            <button type="button" class="button button-secondary button-small" data-challenge-timer-reset>Reset</button>
+        </div>
+        <div class="challenge-timer-track" aria-hidden="true"><span class="challenge-timer-fill" data-challenge-timer-bar></span></div>
     </div>
     @if($errors->any())
         <div class="lesson-note" role="alert">
@@ -38,13 +58,14 @@
                     <button type="button" class="button button-secondary button-small" data-editor-undo-reset hidden>Undo reset</button>
                 </div>
             </div>
-            <div class="challenge-editor" data-challenge-editor data-starter-code="{{ $starter }}" data-hint-comment="{{ $hint }}">
+            <div class="challenge-editor" data-challenge-editor data-language="{{ $revision->language }}" data-starter-code="{{ $starter }}" data-hint-comment="{{ $hint }}">
                 <div class="challenge-editor-gutter" data-editor-gutter aria-hidden="true">1</div>
-                <textarea id="source-code" class="challenge-source" name="source_code" rows="20" spellcheck="false" autocapitalize="off" autocomplete="off" required aria-describedby="attempt-help">{{ "\n".(is_string($sourceInput) ? $sourceInput : '') }}</textarea>
+                <textarea id="source-code" class="challenge-source" name="source_code" rows="20" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" required aria-describedby="attempt-help">{{ "\n".(is_string($sourceInput) ? $sourceInput : '') }}</textarea>
             </div>
             <p class="field-hint challenge-editor-meta">
+                <span class="editor-cursor-badge" data-editor-cursor>Ln 1, Col 1</span> ·
                 <span data-editor-bytes>0 / 65,536 bytes</span> ·
-                <span>Press Tab to indent, Shift+Tab to outdent, or Escape then Tab to move focus.</span>
+                <span>Tab indents · Enter inherits indent · Ctrl+/ toggles comment · Esc then Tab leaves editor.</span>
             </p>
             @if($retrySource !== null && ! session()->hasOldInput('source_code'))
                 <p class="field-hint">Your previous solution is loaded. Edit it before submitting again.</p>
