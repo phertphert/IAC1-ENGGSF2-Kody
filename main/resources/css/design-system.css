@@ -2854,3 +2854,532 @@ html.kody-page-ready body:not(.tower-map-page) #main-content {
 .certificate-banner p {
     margin: 0;
 }
+
+/* =========================================================================
+   Studio Craft — Human-crafted tactile game UI, pixel-locked challenge IDE,
+   timed quiz & game bars, victory rank chips, and studio notebook surfaces
+   ========================================================================= */
+:root {
+    --page: #f6f4ee;
+    --surface: #ffffff;
+    --surface-soft: #efeae0;
+    --surface-hover: #e7e1d4;
+    --text: #172235;
+    --muted: #4b596d;
+    --border: #cfc8ba;
+    --edge-shadow: #d8d1c4;
+    --accent: #1f5bd4;
+    --accent-hover: #1747ab;
+    --accent-text: #1743a0;
+    --accent-soft: #e6efff;
+    --accent-line: #8fb0ef;
+    --accent-edge: #123680;
+    --brand-gradient: linear-gradient(135deg, #1b4fc4 0%, #143b94 100%);
+    --elev-1: 0 2px 0 var(--edge-shadow);
+    --elev-2: 0 4px 0 var(--edge-shadow);
+    --elev-3: 0 6px 0 var(--edge-shadow);
+    --page-glow: radial-gradient(color-mix(in srgb, var(--border) 62%, transparent) 1.25px, transparent 1.25px);
+}
+:root[data-theme="dark"] {
+    --page: #0f1621;
+    --surface: #172131;
+    --surface-soft: #202d41;
+    --surface-hover: #293952;
+    --text: #eef1f7;
+    --muted: #b0bfd4;
+    --border: #364761;
+    --edge-shadow: #090e16;
+    --accent: #2f68d6;
+    --accent-hover: #2556b8;
+    --accent-text: #a9c8ff;
+    --accent-soft: #1f3557;
+    --accent-line: #547fc2;
+    --accent-edge: #1c4494;
+    --brand-gradient: linear-gradient(135deg, #1c48ab 0%, #14337b 100%);
+    --elev-1: 0 2px 0 var(--edge-shadow);
+    --elev-2: 0 4px 0 var(--edge-shadow);
+    --elev-3: 0 6px 0 var(--edge-shadow);
+    --page-glow: radial-gradient(color-mix(in srgb, var(--border) 48%, transparent) 1.25px, transparent 1.25px);
+}
+
+/* Tactile studio notebook dot-grid background on learning & account pages (never Tower map). */
+body.learning-page:not(.tower-map-page),
+body.account-page {
+    background-color: var(--page);
+    background-image: var(--page-glow);
+    background-repeat: repeat;
+    background-size: 22px 22px;
+}
+
+/* Crisp handcrafted cards & panels with solid game-cartridge offset edges. */
+.app-header {
+    border-bottom: 1.5px solid var(--border);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--edge-shadow) 70%, transparent);
+}
+.catalog-entry,
+.journey-library .journey-card,
+.dashboard-grid > .dashboard-panel,
+.wallet-summary-card,
+.wallet-package,
+.wallet-columns > .content-panel,
+.wallet-page > .content-panel,
+.profile-overview > section,
+.creator-profile > section,
+.site-management-grid .content-panel,
+.staff-workspace .workspace-grid > a,
+.challenge-solution-panel,
+.challenge-workspace [data-quest-problem],
+.challenge-hero,
+.play-focus-surface,
+.review-page > article.dashboard-panel,
+.account-shell.account-shell-auth {
+    border-width: 1.5px;
+    border-color: var(--border);
+    box-shadow: var(--elev-2);
+}
+.catalog-entry:hover,
+.journey-library .journey-card:hover,
+.staff-workspace .workspace-grid > a:hover,
+.wallet-package:hover {
+    border-color: var(--tint, var(--accent));
+    box-shadow: var(--elev-3);
+}
+.catalog-entry {
+    border-block-start-width: 5px;
+}
+.tower-continuation.content-panel {
+    border: 2px solid var(--accent-edge);
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.14) 1.25px, transparent 1.25px),
+        var(--brand-gradient);
+    background-size: 18px 18px, 100% 100%;
+    box-shadow: 0 5px 0 var(--accent-edge);
+}
+.challenge-hero {
+    background:
+        radial-gradient(color-mix(in srgb, var(--accent-line) 28%, transparent) 1px, transparent 1px),
+        var(--surface);
+    background-size: 16px 16px;
+    border-inline-start: 5px solid var(--accent);
+}
+.overline {
+    border: 1.5px solid var(--accent-line);
+    font-weight: 750;
+}
+
+/* Tactile arcade HUD pills in the progress strip. */
+.progress-strip {
+    border-bottom: 1.5px solid var(--border);
+}
+.progress-strip a {
+    border-width: 1.5px;
+    box-shadow: 0 2px 0 var(--edge-shadow);
+}
+.progress-strip a:hover {
+    box-shadow: 0 3px 0 var(--edge-shadow);
+}
+
+/* Tactile game-keycap buttons & quiz choice cards. */
+.game-card .game-toolbar .button-play,
+.practice-quiz .button-play {
+    border-radius: .875rem;
+    border-bottom: 4px solid var(--accent-edge);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--accent-edge) 50%, transparent);
+    letter-spacing: .01em;
+}
+.game-card .instruction-choice,
+.garden-game .command-buttons button,
+.game-card .sort-tile,
+.game-card .logic-switch {
+    border-width: 1.5px;
+    border-bottom-width: 4px;
+    border-radius: .85rem;
+    box-shadow: none;
+}
+.practice-quiz fieldset label:has(input[type="radio"]) {
+    border: 1.5px solid var(--border);
+    border-bottom-width: 3px;
+    border-radius: .9rem;
+    background: var(--surface);
+    transition: border-color .14s, background-color .14s;
+}
+.practice-quiz fieldset label:has(input[type="radio"]:checked) {
+    border-color: var(--accent);
+    border-bottom-color: var(--accent-edge);
+    background: var(--accent-soft);
+}
+.quiz-option-key {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.7rem;
+    height: 1.7rem;
+    border: 1.5px solid var(--border);
+    border-bottom-width: 3px;
+    border-radius: .45rem;
+    background: var(--surface-soft);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: .78rem;
+    font-weight: 750;
+}
+.quiz-option-key::before {
+    content: attr(data-key);
+}
+.practice-quiz fieldset label:has(input[type="radio"]:checked) .quiz-option-key {
+    background: var(--accent);
+    border-color: var(--accent-edge);
+    color: var(--on-accent);
+}
+
+/* =========================================================================
+   Pixel-locked Challenge Code Editor (fixes line-number / code-line drift)
+   ========================================================================= */
+.challenge-solution-form .challenge-editor,
+.challenge-editor {
+    --editor-font-size: .9rem;
+    --editor-line-height: 1.5rem;
+    --editor-pad-y: .75rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    border: 1.5px solid var(--border);
+    border-radius: .875rem;
+    background: var(--surface);
+    box-shadow: inset 0 2px 6px color-mix(in srgb, var(--edge-shadow) 35%, transparent);
+    overflow: hidden;
+}
+.challenge-solution-form .challenge-editor:focus-within,
+.challenge-editor:focus-within {
+    border-color: var(--accent);
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+.challenge-solution-form .challenge-editor .challenge-editor-gutter,
+.challenge-editor .challenge-editor-gutter {
+    box-sizing: border-box;
+    min-width: 3.1rem;
+    height: clamp(20rem, 55dvh, 38rem);
+    margin: 0;
+    padding: var(--editor-pad-y) .65rem 3rem .5rem;
+    border: 0;
+    border-right: 1.5px solid var(--border);
+    border-radius: 0;
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--editor-font-size);
+    font-weight: 600;
+    line-height: var(--editor-line-height);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: pre;
+    user-select: none;
+    overflow: hidden;
+}
+.challenge-solution-form .challenge-editor textarea.challenge-source,
+.studio-form .challenge-editor textarea.challenge-source,
+.challenge-editor textarea.challenge-source {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: clamp(20rem, 55dvh, 38rem);
+    min-height: 14rem;
+    margin: 0;
+    padding: var(--editor-pad-y) .85rem;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: none;
+    background: var(--surface);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: var(--editor-font-size) !important;
+    font-weight: 400;
+    line-height: var(--editor-line-height) !important;
+    white-space: pre !important;
+    overflow-wrap: normal !important;
+    word-wrap: normal !important;
+    overflow: auto;
+    resize: vertical;
+    tab-size: 4;
+    -moz-tab-size: 4;
+}
+.editor-cursor-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: .1rem .5rem;
+    border-radius: .4rem;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: .78rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   Challenge Pace Timer & Quiz Sprint Timer (live bar + focus awareness)
+   ========================================================================= */
+.challenge-timer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem .75rem;
+    margin-block: .75rem 1rem;
+    padding: .65rem .85rem;
+    border: 1.5px solid var(--border);
+    border-radius: .9rem;
+    background: var(--surface-soft);
+    box-shadow: 0 2px 0 var(--edge-shadow);
+}
+.challenge-timer-bar[data-timer-state="urgent"] {
+    border-color: var(--streak);
+    background: var(--streak-soft);
+}
+.challenge-timer-bar[data-timer-state="overtime"] {
+    border-color: var(--rose);
+    background: var(--rose-soft);
+}
+.challenge-timer-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .65rem;
+}
+.challenge-timer-label,
+.quiz-timer-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: .14rem .55rem;
+    border-radius: 999px;
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: .72rem;
+    font-weight: 750;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.challenge-timer-clock {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+.challenge-timer-status,
+.quiz-timer-tier {
+    font-size: .82rem;
+    font-weight: 650;
+    color: var(--muted);
+}
+.challenge-timer-bar[data-timer-state="urgent"] .challenge-timer-status,
+.quiz-challenge-bar[data-timer-state="warning"] .quiz-timer-tier {
+    color: var(--streak-text);
+}
+.challenge-timer-bar[data-timer-state="overtime"] .challenge-timer-status,
+.quiz-challenge-bar[data-timer-state="urgent"] .quiz-timer-tier,
+.quiz-challenge-bar[data-timer-state="expired"] .quiz-timer-tier {
+    color: var(--rose-text);
+}
+.challenge-focus-pill,
+.quiz-focus-pill,
+.timer-focus-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: .12rem .5rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--success) 45%, var(--border));
+    background: var(--success-soft);
+    color: var(--success-text);
+    font-size: .74rem;
+    font-weight: 700;
+}
+.challenge-focus-pill[data-switched="true"],
+.quiz-focus-pill[data-switched="true"],
+.timer-focus-tag {
+    border-color: color-mix(in srgb, var(--streak) 55%, var(--border));
+    background: var(--streak-soft);
+    color: var(--streak-text);
+}
+.challenge-timer-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+.challenge-timer-track,
+.quiz-timer-track {
+    flex: 1 1 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--border) 65%, transparent);
+    overflow: hidden;
+}
+.challenge-timer-fill,
+.quiz-timer-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width .85s linear, background-color .25s ease;
+}
+.challenge-timer-bar[data-timer-state="urgent"] .challenge-timer-fill,
+.quiz-challenge-bar[data-timer-state="warning"] .quiz-timer-fill {
+    background: var(--streak);
+}
+.challenge-timer-bar[data-timer-state="overtime"] .challenge-timer-fill,
+.quiz-challenge-bar[data-timer-state="urgent"] .quiz-timer-fill,
+.quiz-challenge-bar[data-timer-state="expired"] .quiz-timer-fill {
+    background: var(--rose);
+}
+
+/* Quiz sprint timer strip (compact so focus quiz fits cleanly at 1440/390/320). */
+.quiz-challenge-bar {
+    display: grid;
+    gap: .35rem;
+    margin-block: 0 .65rem;
+    padding: .5rem .75rem;
+    border: 1.5px solid var(--border);
+    border-radius: .85rem;
+    background: var(--surface-soft);
+}
+.quiz-challenge-bar[data-timer-state="urgent"] {
+    border-color: var(--rose);
+    background: var(--rose-soft);
+}
+.quiz-timer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .55rem;
+}
+.play-focus-surface.practice-quiz .quiz-challenge-bar {
+    margin-block: 0 .35rem;
+    padding: .35rem .65rem;
+    gap: .25rem;
+}
+@media (max-width: 480px) {
+    .play-focus-surface.practice-quiz .quiz-timer-tier {
+        display: none;
+    }
+}
+
+/* Game timer HUD inline shrinking progress bar & urgency pulse. */
+.game-timer-hud {
+    position: relative;
+    overflow: hidden;
+    border-width: 1.5px;
+}
+.game-timer-hud[data-timer-urgent="true"] {
+    border-color: var(--streak);
+    background: var(--streak-soft);
+}
+.timer-progress {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 3px;
+    background: color-mix(in srgb, var(--border) 50%, transparent);
+    pointer-events: none;
+}
+.timer-progress > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--accent);
+    transition: width .85s linear, background-color .25s ease;
+}
+.game-timer-hud[data-timer-urgent="true"] .timer-progress > span {
+    background: var(--streak);
+}
+
+/* Victory result dialog: arcade run stats & confetti burst. */
+dialog.game-result {
+    overflow: hidden;
+    border: 2px solid var(--border);
+    box-shadow: 0 8px 0 var(--edge-shadow), 0 24px 48px #00000038;
+}
+dialog.game-result.result-success {
+    border-color: var(--accent);
+}
+.result-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem;
+    margin-block: .85rem .5rem;
+}
+.result-stat-chip {
+    display: grid;
+    gap: .1rem;
+    min-width: 5.75rem;
+    padding: .45rem .75rem;
+    border: 1.5px solid var(--border);
+    border-bottom-width: 3px;
+    border-radius: .75rem;
+    background: var(--surface-soft);
+    text-align: center;
+}
+.result-stat-label {
+    font-size: .68rem;
+    font-weight: 750;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.result-stat-chip strong {
+    font-family: var(--font-display);
+    font-size: .95rem;
+    color: var(--text);
+}
+.result-stat-chip.rank-s {
+    border-color: var(--xp);
+    background: var(--xp-soft);
+}
+.result-stat-chip.rank-s strong,
+.result-stat-chip.rank-s .result-stat-label {
+    color: var(--xp-text);
+}
+.result-stat-chip.rank-a {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+}
+.result-stat-chip.rank-a strong,
+.result-stat-chip.rank-a .result-stat-label {
+    color: var(--accent-text);
+}
+.result-confetti {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+.confetti-piece {
+    position: absolute;
+    top: -10px;
+    left: calc(6% + var(--i) * 6.4%);
+    width: 9px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0;
+    animation: kody-confetti-fall 1.35s cubic-bezier(.2, .7, .3, 1) calc(var(--i) * 35ms) forwards;
+}
+.confetti-piece:nth-child(4n + 2) { background: var(--xp); }
+.confetti-piece:nth-child(4n + 3) { background: var(--success); }
+.confetti-piece:nth-child(4n + 4) { background: var(--streak); }
+@keyframes kody-confetti-fall {
+    0% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translateY(240px) rotate(calc(160deg + var(--i) * 28deg)) scale(.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .challenge-timer-fill,
+    .quiz-timer-fill,
+    .timer-progress > span {
+        transition: none;
+    }
+    .confetti-piece {
+        animation: none;
+        display: none;
+    }
+}

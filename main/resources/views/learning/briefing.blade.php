@@ -14,6 +14,8 @@
                 <span class="briefing-badge timer-badge">Speed Bonus</span>
                 <strong class="timer-clock" data-timer-clock>{{ sprintf('%d:%02d', intdiv($parSeconds, 60), $parSeconds % 60) }}</strong>
                 <span class="timer-tier" data-timer-tier>Fast clear: +25% XP</span>
+                <span class="timer-focus-tag" data-timer-focus hidden></span>
+                <span class="timer-progress" aria-hidden="true"><span data-timer-bar></span></span>
             </div>
         @endunless
     </div>

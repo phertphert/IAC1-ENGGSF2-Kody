@@ -41,6 +41,52 @@ export function mountGameResult(doc, win) {
         dialog.querySelector('[data-result-message]').textContent = detail.message;
         dialog.querySelector('[data-result-saved]').textContent = detail.progressSaved ? 'Saved to your account' : detail.kind === 'success' ? 'Practice result' : 'Your program is still here';
         dialog.classList.toggle('result-success', detail.kind === 'success');
+        const statsHost = dialog.querySelector('[data-result-stats]');
+        if (statsHost) {
+            statsHost.replaceChildren();
+            const sourceData = detail.source?.dataset;
+            if (detail.kind === 'success' && sourceData && (sourceData.runRank || sourceData.elapsedSeconds !== undefined)) {
+                const addStat = (label, value, modifier = '') => {
+                    const chip = doc.createElement('div');
+                    chip.className = `result-stat-chip${modifier ? ` ${modifier}` : ''}`;
+                    const dt = doc.createElement('span');
+                    dt.className = 'result-stat-label';
+                    dt.textContent = label;
+                    const dd = doc.createElement('strong');
+                    dd.textContent = value;
+                    chip.append(dt, dd);
+                    statsHost.append(chip);
+                };
+                if (sourceData.runRank) {
+                    const rankText = sourceData.runRankLabel ? `${sourceData.runRank} · ${sourceData.runRankLabel}` : sourceData.runRank;
+                    addStat('Rank', rankText, `rank-${sourceData.runRank.toLowerCase()}`);
+                }
+                if (sourceData.elapsedSeconds !== undefined && /^\d+$/.test(sourceData.elapsedSeconds)) {
+                    const secs = Number(sourceData.elapsedSeconds);
+                    addStat('Time', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
+                }
+                if (sourceData.tabSwitches !== undefined && /^\d+$/.test(sourceData.tabSwitches)) {
+                    const switches = Number(sourceData.tabSwitches);
+                    addStat('Focus', switches === 0 ? '100% locked in' : `Left tab ${switches}×`);
+                }
+                statsHost.hidden = statsHost.childElementCount === 0;
+            } else {
+                statsHost.hidden = true;
+            }
+        }
+        const confettiHost = dialog.querySelector('[data-result-confetti]');
+        if (confettiHost) {
+            confettiHost.replaceChildren();
+            const reduced = win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+            if (detail.kind === 'success' && !reduced) {
+                for (let i = 0; i < 14; i++) {
+                    const piece = doc.createElement('span');
+                    piece.className = 'confetti-piece';
+                    piece.style.setProperty('--i', String(i));
+                    confettiHost.append(piece);
+                }
+            }
+        }
         const artwork = dialog.querySelector('[data-result-art]');
         if (artwork) artwork.src = detail.kind === 'success' ? artwork.dataset.celebration : artwork.dataset.thinking;
         next.hidden = true; next.removeAttribute('href');

@@ -42,16 +42,30 @@ export function mountSyntaxSwitcher(root, onChange) {
     });
 }
 
+export function computeRunRank(elapsed, par, tabSwitches = 0) {
+    const safePar = Math.max(20, Number(par) || 90);
+    const fastCutoff = Math.floor(safePar * 0.6);
+    if (elapsed <= fastCutoff && tabSwitches === 0) return { rank: 'S', label: 'Lightning' };
+    if (elapsed <= safePar) return { rank: 'A', label: 'Sharp' };
+    return { rank: 'B', label: 'Steady' };
+}
+
 export function mountGameTimer(root) {
     const hud = root.querySelector('[data-game-timer]');
     if (!hud) return { reset: () => {}, elapsed: () => null };
-    const win = root.ownerDocument?.defaultView;
+    const doc = root.ownerDocument;
+    const win = doc?.defaultView;
     const par = Math.max(30, Number(hud.dataset.parSeconds) || 90);
     const fastCutoff = Math.floor(par * 0.6);
     const clock = hud.querySelector('[data-timer-clock]');
     const tier = hud.querySelector('[data-timer-tier]');
+    const bar = hud.querySelector('[data-timer-bar]');
+    const focusEl = hud.querySelector('[data-timer-focus]');
     let startedAt = Date.now();
     let stopped = false;
+    let tabSwitches = 0;
+
+    root.dataset.runPar = String(par);
 
     const formatClock = (seconds) => {
         const clamped = Math.max(0, Math.floor(seconds));
@@ -60,17 +74,31 @@ export function mountGameTimer(root) {
     const update = () => {
         const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
         root.dataset.elapsedSeconds = String(elapsed);
+        root.dataset.tabSwitches = String(tabSwitches);
+        const rankInfo = computeRunRank(elapsed, par, tabSwitches);
+        root.dataset.runRank = rankInfo.rank;
+        root.dataset.runRankLabel = rankInfo.label;
+
         const remaining = Math.max(0, par - elapsed);
         if (clock) clock.textContent = formatClock(remaining);
+        if (bar) {
+            const pct = Math.max(0, Math.min(100, (remaining / par) * 100));
+            bar.style.width = `${pct}%`;
+        }
+        hud.dataset.timerUrgent = String(remaining > 0 && remaining <= 15);
+        if (focusEl) {
+            focusEl.hidden = tabSwitches === 0;
+            focusEl.textContent = tabSwitches > 0 ? `Left tab ${tabSwitches}×` : '';
+        }
         if (tier) {
             if (elapsed <= fastCutoff) {
-                tier.textContent = 'Fast clear: +25% XP';
+                tier.textContent = tabSwitches > 0 ? '+25% XP · Tab left' : 'Fast clear: +25% XP';
                 hud.dataset.speedTier = 'fast';
             } else if (elapsed <= par) {
                 tier.textContent = 'On-time clear: +10% XP';
                 hud.dataset.speedTier = 'ontime';
             } else {
-                tier.textContent = 'Standard XP (no penalty)';
+                tier.textContent = 'Standard XP';
                 hud.dataset.speedTier = 'standard';
             }
         }
@@ -80,9 +108,16 @@ export function mountGameTimer(root) {
         if (!root.isConnected) { win.clearInterval(interval); return; }
         if (!stopped) update();
     }, 1000) : null;
+    doc?.addEventListener('visibilitychange', () => {
+        if (!root.isConnected || stopped) return;
+        if (doc.visibilityState === 'hidden') {
+            tabSwitches += 1;
+            update();
+        }
+    });
     root.addEventListener('kody:completed', () => { stopped = true; update(); });
     return {
-        reset: () => { startedAt = Date.now(); stopped = false; update(); },
+        reset: () => { startedAt = Date.now(); stopped = false; tabSwitches = 0; update(); },
         elapsed: () => Math.max(0, Math.floor((Date.now() - startedAt) / 1000)),
     };
 }

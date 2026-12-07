@@ -1,6 +1,7 @@
 import { validateQuestion, checkQuestion, readQuestionAnswer } from './quiz-types.js';
 import { saveCompletion } from './save-completion.js';
 import { splitQuizPrompt } from './visual-aids.js';
+import { computeRunRank } from './learning-trace.js';
 
 export function validateQuiz(quiz) {
     if (!quiz || quiz.template !== 'choice-quiz' || ![1, 2, 3].includes(quiz.version)) throw new Error('Unsupported quiz template.');
@@ -48,6 +49,72 @@ export function mountQuiz(root) {
     try { quiz = validateQuiz(JSON.parse(root.dataset.practiceQuiz)); }
     catch { feedback.textContent = 'This quiz is unavailable. Try another adventure.'; root.querySelector('button').disabled = true; return; }
     let busy = false;
+    let tries = 0;
+    const timerHud = root.querySelector('[data-quiz-timer]');
+    let stopQuizTimer = () => {};
+    if (timerHud && root.ownerDocument) {
+        const doc = root.ownerDocument;
+        const win = doc.defaultView;
+        const par = Math.max(30, Number(timerHud.dataset.parSeconds) || 60);
+        const clock = timerHud.querySelector('[data-quiz-clock]');
+        const tier = timerHud.querySelector('[data-quiz-tier]');
+        const bar = timerHud.querySelector('[data-quiz-bar]');
+        const focusBadge = timerHud.querySelector('[data-quiz-focus]');
+        let startedAt = Date.now();
+        let tabSwitches = 0;
+        let stopped = false;
+
+        root.dataset.runPar = String(par);
+
+        const formatClock = (seconds) => {
+            const clamped = Math.max(0, Math.floor(seconds));
+            return `${Math.floor(clamped / 60)}:${String(clamped % 60).padStart(2, '0')}`;
+        };
+        const tick = () => {
+            const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+            const remaining = Math.max(0, par - elapsed);
+            const pct = Math.max(0, Math.min(100, (remaining / par) * 100));
+            const rankInfo = computeRunRank(elapsed, par, tabSwitches);
+
+            root.dataset.elapsedSeconds = String(elapsed);
+            root.dataset.tabSwitches = String(tabSwitches);
+            root.dataset.runRank = rankInfo.rank;
+            root.dataset.runRankLabel = rankInfo.label;
+
+            if (clock) clock.textContent = formatClock(remaining);
+            if (bar) bar.style.width = `${pct}%`;
+            if (focusBadge) {
+                focusBadge.textContent = tabSwitches === 0 ? 'Focused' : `Left tab ${tabSwitches}×`;
+                focusBadge.dataset.switched = String(tabSwitches > 0);
+            }
+            if (remaining === 0) {
+                timerHud.dataset.timerState = 'expired';
+                if (tier) tier.textContent = 'Time’s up — finish for standard credit';
+            } else if (remaining <= 10) {
+                timerHud.dataset.timerState = 'urgent';
+                if (tier) tier.textContent = 'Hurry — final 10 seconds!';
+            } else if (remaining <= Math.ceil(par * 0.4)) {
+                timerHud.dataset.timerState = 'warning';
+                if (tier) tier.textContent = 'On pace for A-Rank';
+            } else {
+                timerHud.dataset.timerState = 'sprint';
+                if (tier) tier.textContent = tabSwitches > 0 ? 'Tab left — keep focus!' : 'Beat the clock for S-Rank';
+            }
+        };
+        tick();
+        const interval = win ? win.setInterval(() => {
+            if (!root.isConnected) { win.clearInterval(interval); return; }
+            if (!stopped) tick();
+        }, 1000) : null;
+        doc.addEventListener('visibilitychange', () => {
+            if (!root.isConnected || stopped) return;
+            if (doc.visibilityState === 'hidden') {
+                tabSwitches += 1;
+                tick();
+            }
+        });
+        stopQuizTimer = () => { stopped = true; tick(); };
+    }
     const navigation = root.querySelector('[data-quiz-navigation]');
     const groups = navigation ? [...root.querySelectorAll('[data-quiz-question]')] : [];
     let updateNavigation = () => {};
@@ -200,6 +267,9 @@ export function mountQuiz(root) {
             else group.querySelector('input, select')?.focus({ preventScroll: true });
         }
         if (result.correct) {
+            tries += 1;
+            root.dataset.runTries = String(tries);
+            stopQuizTimer();
             busy = true;
             const controls = root.querySelectorAll('button, input, select');
             controls.forEach((control) => { control.disabled = true; });
@@ -214,6 +284,9 @@ export function mountQuiz(root) {
                 const active = groups.findIndex(group => !group.hidden);
                 if (active >= 0) showQuestion(active, false);
             }
+        } else {
+            tries += 1;
+            root.dataset.runTries = String(tries);
         }
     });
 }
