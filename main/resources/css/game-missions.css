@@ -820,6 +820,9 @@
     .arcade-page .practice-header { margin-block-end: .25rem; }
     .arcade-page .arcade-station { margin-block-start: 0; }
     .arcade-page .arcade-station > .play-panes { margin-block-start: .25rem; }
+    .play-panes.garden-game[data-play-stacked] .game-world { padding-block: .25rem; }
+    .play-panes.garden-game[data-play-stacked] .scene-heading { margin-block-end: 0; }
+    .play-panes.garden-game[data-play-stacked] .world-label { padding-block-end: .125rem; }
     .play-panes.garden-game .command-buttons {
         grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: .25rem .5rem; gap: .375rem;
     }
