@@ -75,7 +75,8 @@ try {
                     && ! str_contains(basename($path), '2026_11_18_')
                     && ! str_contains(basename($path), '2026_11_20_')
                     && ! str_ends_with($path, '2026_11_22_000001_add_challenge_revision_starter_code.php')
-                    && ! str_ends_with($path, '2026_11_25_000001_add_qualifications_and_socials_to_creator_profiles.php')))];
+                    && ! str_ends_with($path, '2026_11_25_000001_add_qualifications_and_socials_to_creator_profiles.php')
+                    && ! str_contains(basename($path), '2026_12_')))];
         }
         if (Artisan::call('migrate', $options) !== 0) {
             throw new RuntimeException('Browser migrations failed.');
