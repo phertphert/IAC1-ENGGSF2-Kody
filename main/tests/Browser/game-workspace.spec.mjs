@@ -71,12 +71,14 @@ test('Garden instructions are readable, editable and bounded @cross-browser', as
     const source = game.locator('.trace-source');
     await expect(game.getByRole('heading', { name: 'Pseudocode', exact: true })).toBeVisible();
     const before = await source.boundingBox();
-    const runBefore = await game.getByRole('button', { name: 'Run', exact: true }).boundingBox();
+    const run = game.getByRole('button', { name: 'Run', exact: true });
+    const runOffset = () => run.evaluate(button => button.getBoundingClientRect().top - button.closest('[data-coding-game]').getBoundingClientRect().top);
+    const runBefore = await runOffset();
     const limit = JSON.parse(await game.getAttribute('data-coding-game')).maxCommands;
     for (let i = 0; i < limit; i++) await game.getByRole('button', { name: 'Add right', exact: true }).click();
     await expect(source.locator('code')).toHaveText(Array(limit).fill('kody.move_right()'));
     expect(Math.abs((await source.boundingBox()).height - before.height)).toBeLessThan(2);
-    expect(Math.abs((await game.getByRole('button', { name: 'Run', exact: true }).boundingBox()).y - runBefore.y)).toBeLessThan(2);
+    expect(Math.abs(await runOffset() - runBefore)).toBeLessThan(2);
     await source.getByRole('button', { name: 'Step 2: right', exact: true }).focus();
     await page.keyboard.press('Delete');
     await expect(source.locator('code')).toHaveCount(limit - 1);
