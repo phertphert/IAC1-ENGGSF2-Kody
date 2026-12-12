@@ -31,7 +31,7 @@
                     @endif
                 </x-catalog-entry>
             @empty
-                @if($published->isEmpty())<x-empty-state title="No modules found" description="Try another search or clear the filters." :action-url="route('learning.catalog')" action-label="See all modules" />@endif
+                @if($published->isEmpty())<x-empty-state icon="module" title="No modules found" description="Try another search or clear the filters." :action-url="route('learning.catalog')" action-label="See all modules" />@endif
             @endforelse
             @foreach($published as $revision)
                 @php

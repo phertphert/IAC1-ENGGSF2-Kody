@@ -30,15 +30,21 @@ export function mountFeedback(doc, win) {
             removable.remove();
         }
         const toast = doc.createElement('div');
-        toast.className = `toast toast-${['error', 'success', 'info'].includes(kind) ? kind : 'info'}`;
-        toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        const normalizedKind = ['error', 'warning', 'success', 'info'].includes(kind) ? kind : 'info';
+        toast.className = `toast toast-${normalizedKind}`;
+        toast.setAttribute('role', normalizedKind === 'error' || normalizedKind === 'warning' ? 'alert' : 'status');
+        const iconWrap = doc.createElement('i');
+        iconWrap.className = 'toast-icon';
+        iconWrap.setAttribute('aria-hidden', 'true');
+        const iconName = { error: 'shield', warning: 'updates', success: 'check', info: 'info' }[normalizedKind];
+        iconWrap.append(createIcon(doc, iconName));
         const text = doc.createElement('span');
         text.textContent = message;
         const button = doc.createElement('button');
         button.type = 'button'; button.append(createIcon(doc, 'close'));
         button.setAttribute('data-toast-dismiss', '');
         button.setAttribute('aria-label', 'Dismiss notification');
-        toast.append(text);
+        toast.append(iconWrap, text);
         if (action && typeof action.href === 'string' && typeof action.label === 'string') {
             try {
                 const url = new URL(action.href, win.location.origin);

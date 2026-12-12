@@ -39,7 +39,7 @@
             <p class="content-price">{{ $revision->challenge->creator?->account_status === \App\Enums\AccountStatus::Deleted ? 'Free · retained creator content' : ($revision->price_kb ? $revision->price_kb.' KB' : 'Free') }}@if($revision->minimum_xp > 0) · {{ $revision->minimum_xp }} XP to unlock @endif</p>
         </x-catalog-entry>
     @empty
-        <x-empty-state title="No coding challenges found" description="Try different filters or practice a concept in a module." :action-url="route('learning.catalog')" action-label="Browse modules" />
+        <x-empty-state icon="code" title="No coding challenges found" description="Try different filters or practice a concept in a module." :action-url="route('learning.catalog')" action-label="Browse modules" />
     @endforelse
 </div>
 {{ $challenges->links() }}

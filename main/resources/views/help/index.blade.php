@@ -10,7 +10,7 @@
 @if($editing)<article class="faq-live-preview" aria-label="FAQ preview"><p class="overline">UNSAVED PREVIEW</p><h2 data-preview-value="question" data-preview-placeholder="Your question">{{ $editorEntry?->question }}</h2><p class="faq-answer" data-preview-value="answer" data-preview-placeholder="Your answer will appear here.">{{ $editorEntry?->answer }}</p></article><h2>Published FAQs</h2>@endif
 @forelse($entries as $entry)
 <article class="faq-result"><details @if($editorEntry?->id === $entry->id) open @endif><summary>{{ $entry->question }}</summary><p class="faq-answer">{{ $entry->answer }}</p><a class="quiet-link" href="{{ route('help.show', $entry) }}">Open answer</a></details>@if($manage)<a class="button button-secondary button-small" href="{{ route('help.index', ['edit' => $entry->id]) }}">Edit FAQ<span class="sr-only">: {{ $entry->question }}</span></a>@endif</article>
-@empty<x-empty-state title="No answers found" description="Try another topic or clear your search." :action-url="route('help.index')" action-label="Clear search"/>@endforelse
+@empty<x-empty-state icon="help" title="No answers found" description="Try another topic or clear your search." :action-url="route('help.index')" action-label="Clear search"/>@endforelse
 {{ $entries->links() }}
 </div>
 @if($editing)<aside class="faq-editor"><div class="section-heading"><h2>{{ $editorEntry ? 'Edit FAQ' : 'Add FAQ' }}</h2><a class="quiet-link" href="{{ route('help.index') }}">Close editor</a></div>@include('help.form')</aside>@endif

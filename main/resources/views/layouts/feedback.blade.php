@@ -1,9 +1,9 @@
 <section class="toast-region" data-toast-region aria-label="Feedback notifications">
     @if(session('status'))
-    <div class="toast toast-info" data-flash-toast role="status"><span>{{ session('status') }}</span><button type="button" data-toast-dismiss aria-label="Dismiss notification" hidden><x-action-icon name="close"/></button></div>
+    <div class="toast toast-info" data-flash-toast role="status"><i class="toast-icon" aria-hidden="true"><x-action-icon name="info"/></i><span>{{ session('status') }}</span><button type="button" data-toast-dismiss aria-label="Dismiss notification" hidden><x-action-icon name="close"/></button></div>
     @endif
     @if($errors->any())
-    <div class="toast toast-error" data-flash-toast role="alert"><span>Please check the form. {{ $errors->first() }}</span><button type="button" data-toast-dismiss aria-label="Dismiss notification" hidden><x-action-icon name="close"/></button></div>
+    <div class="toast toast-error" data-flash-toast role="alert"><i class="toast-icon" aria-hidden="true"><x-action-icon name="shield"/></i><span>Please check the form. {{ $errors->first() }}</span><button type="button" data-toast-dismiss aria-label="Dismiss notification" hidden><x-action-icon name="close"/></button></div>
     @endif
 </section>
 <dialog class="game-result" data-game-result aria-labelledby="game-result-title" aria-describedby="game-result-message">
