@@ -22,7 +22,7 @@
             <span>{{ $categories[$item->kind]['label'] }} @if($item->number) &middot; Revision {{ $item->number }} &middot; {{ $item->username }} @endif</span>
         </a>
         @empty
-        <x-empty-state title="Nothing pending here." description="Choose another review type or return when a creator submits an item."/>
+        <x-empty-state icon="check" title="Nothing pending here." description="Choose another review type or return when a creator submits an item."/>
         @endforelse
     </div>
     {{ $items->links() }}

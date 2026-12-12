@@ -23,8 +23,15 @@
     <div class="app-frame {{ auth()->check() ? 'has-workspace' : '' }}">
         @include('layouts.workspace')
         <main id="main-content" tabindex="-1" class="@yield('main-class')">
+            <div class="state-banner state-banner--warning offline-banner" data-offline-banner role="alert" hidden>
+                <span class="state-banner-icon" aria-hidden="true"><x-action-icon name="updates"/></span>
+                <div class="state-banner-body">
+                    <strong class="state-banner-title">You’re currently offline</strong>
+                    <div class="state-banner-content">Local game practice still works. Saving progress and form submissions will resume once your connection returns.</div>
+                </div>
+            </div>
             @if($chrome['announcement'])<aside class="site-announcement" aria-label="Kody announcement"><x-action-icon name="updates"/><div><b>{{ $chrome['announcement']->title }}</b><p>{{ $chrome['announcement']->message }}</p></div>@if($chrome['announcement']->destination !== 'none')<a class="quiet-link" href="{{ route(['help' => 'help.index', 'contact' => 'contact', 'learn' => 'learning.catalog'][$chrome['announcement']->destination]) }}">{{ ['help' => 'Help center', 'contact' => 'Contact Kody', 'learn' => 'Explore learning'][$chrome['announcement']->destination] }}</a>@endif</aside>@endif
-            @if(session('status'))<details class="action-receipt" open><summary>Latest update</summary><p>{{ session('status') }}</p></details>@endif
+            @if(session('status'))<details class="action-receipt" open><summary><x-action-icon name="check"/> Latest update</summary><p>{{ session('status') }}</p></details>@endif
             @yield('content')
         </main>
     </div>

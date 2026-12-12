@@ -25,9 +25,11 @@ import { mountRoleUpdate } from './role-update.js';
 import { mountKodyCompanion, mountPageLoader } from './kody-companion.js';
 import { mountKodySplash } from './kody-splash.js';
 import { mountViewToggles } from './view-toggle.js';
+import { mountStateUi } from './state-ui.js';
 
 mountKodySplash(document, window);
 mountTheme(document, window);
+mountStateUi(document, window);
 mountViewToggles(document, window);
 mountFormGuidance(document);
 // On narrow reports, begin at the latest periods without scrolling the page.

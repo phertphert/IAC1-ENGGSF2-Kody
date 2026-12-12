@@ -3383,3 +3383,299 @@ dialog.game-result.result-success {
         display: none;
     }
 }
+
+/* =========================================================================
+   Custom Application State UI (Empty, Info/Success/Warning/Error/Locked/
+   Pending banners, Offline banner, Submitting spinner, Skeleton & Errors)
+   ========================================================================= */
+.empty-state {
+    display: grid;
+    justify-items: center;
+    gap: .5rem;
+    padding: clamp(1.75rem, 4vw, 2.75rem) clamp(1.25rem, 3vw, 2rem);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--elev-1);
+    text-align: center;
+}
+.empty-state-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-block-end: .25rem;
+    border: 1.5px solid var(--accent-line);
+    border-bottom-width: 3px;
+    border-radius: 1rem;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+}
+.empty-state-badge .action-icon {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+}
+.empty-state h2 {
+    margin: 0;
+    font-size: clamp(1.15rem, 2vw, 1.35rem);
+}
+.empty-state p {
+    margin: 0;
+    max-width: 48ch;
+    color: var(--muted);
+}
+.empty-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .65rem;
+    margin-block-start: .5rem;
+}
+
+/* Reusable semantic state banners (info, success, warning, error, locked, pending). */
+.state-banner {
+    --banner-accent: var(--accent);
+    --banner-bg: var(--accent-soft);
+    --banner-text: var(--accent-text);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .75rem 1rem;
+    margin-block: .85rem;
+    padding: .9rem 1.1rem;
+    border: 1.5px solid color-mix(in srgb, var(--banner-accent) 45%, var(--border));
+    border-inline-start: 5px solid var(--banner-accent);
+    border-radius: .95rem;
+    background: var(--banner-bg);
+    color: var(--text);
+    box-shadow: 0 2px 0 var(--edge-shadow);
+}
+.state-banner--success {
+    --banner-accent: var(--success);
+    --banner-bg: var(--success-soft);
+    --banner-text: var(--success-text);
+}
+.state-banner--warning {
+    --banner-accent: var(--streak);
+    --banner-bg: var(--streak-soft);
+    --banner-text: var(--streak-text);
+}
+.state-banner--error {
+    --banner-accent: var(--error-text);
+    --banner-bg: var(--error-soft);
+    --banner-text: var(--error-text);
+}
+.state-banner--locked {
+    --banner-accent: var(--muted);
+    --banner-bg: var(--surface-soft);
+    --banner-text: var(--text);
+}
+.state-banner--pending {
+    --banner-accent: var(--teal);
+    --banner-bg: var(--teal-soft);
+    --banner-text: var(--teal-text);
+}
+.state-banner-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.15rem;
+    height: 2.15rem;
+    flex: 0 0 2.15rem;
+    border-radius: .65rem;
+    background: var(--surface);
+    border: 1.5px solid color-mix(in srgb, var(--banner-accent) 40%, var(--border));
+    color: var(--banner-text);
+}
+.state-banner-body {
+    flex: 1 1 14rem;
+    min-width: 0;
+    display: grid;
+    gap: .2rem;
+}
+.state-banner-title {
+    font-family: var(--font-display);
+    font-size: .98rem;
+    color: var(--banner-text);
+}
+.state-banner-content {
+    font-size: .92rem;
+    line-height: 1.55;
+    color: var(--text);
+}
+.state-banner-content p {
+    margin: 0;
+}
+.state-banner-content p + p {
+    margin-block-start: .35rem;
+}
+.state-banner-action {
+    align-self: center;
+}
+.state-pulse-dot {
+    width: .65rem;
+    height: .65rem;
+    border-radius: 50%;
+    background: var(--banner-accent);
+    animation: kody-state-pulse 1.3s ease-in-out infinite;
+}
+@keyframes kody-state-pulse {
+    0%, 100% { transform: scale(.88); opacity: .55; }
+    50% { transform: scale(1.18); opacity: 1; }
+}
+.offline-banner {
+    width: min(100% - 2rem, 86rem);
+    margin: .75rem auto 0;
+}
+
+/* Form error summaries, action receipts, announcements & execution-pending cards. */
+.studio-errors {
+    border: 1.5px solid color-mix(in srgb, var(--error-text) 45%, var(--border));
+    border-inline-start: 5px solid var(--error-text);
+    border-radius: .95rem;
+    background: var(--error-soft);
+    color: var(--text);
+    box-shadow: 0 2px 0 var(--edge-shadow);
+}
+.action-receipt {
+    border: 1.5px solid color-mix(in srgb, var(--success) 45%, var(--border));
+    border-inline-start: 5px solid var(--success);
+    border-radius: .95rem;
+    background: var(--success-soft);
+    box-shadow: 0 2px 0 var(--edge-shadow);
+}
+.action-receipt > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    color: var(--success-text);
+    font-weight: 700;
+}
+.execution-pending {
+    padding: 1.15rem 1.25rem;
+    border: 1.5px solid var(--border);
+    border-inline-start: 5px solid var(--teal);
+    border-radius: 1rem;
+    background: var(--surface-soft);
+    box-shadow: 0 2px 0 var(--edge-shadow);
+}
+.execution-pending h3 {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0 0 .45rem;
+}
+
+/* Tactile toast notifications with semantic icon badges. */
+.toast {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    border-width: 1.5px;
+    border-inline-start-width: 5px;
+    border-radius: .95rem;
+    box-shadow: 0 4px 0 var(--edge-shadow), 0 12px 24px #0000001f;
+}
+.toast-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    flex: 0 0 1.85rem;
+    border-radius: .55rem;
+    background: var(--surface-soft);
+    font-style: normal;
+}
+.toast-success { border-inline-start-color: var(--success); }
+.toast-success .toast-icon { background: var(--success-soft); color: var(--success-text); }
+.toast-warning { border-inline-start-color: var(--streak); }
+.toast-warning .toast-icon { background: var(--streak-soft); color: var(--streak-text); }
+.toast-error { border-inline-start-color: var(--error-text); }
+.toast-error .toast-icon { background: var(--error-soft); color: var(--error-text); }
+.toast-info { border-inline-start-color: var(--accent); }
+.toast-info .toast-icon { background: var(--accent-soft); color: var(--accent-text); }
+
+/* Accessible submitting / loading spinner & skeleton utilities. */
+.button.is-submitting,
+.primary-button.is-submitting {
+    position: relative;
+    pointer-events: none;
+    opacity: .86;
+}
+.button.is-submitting::after,
+.primary-button.is-submitting::after {
+    content: '';
+    display: inline-block;
+    width: .95rem;
+    height: .95rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: kody-btn-spin .65s linear infinite;
+}
+@keyframes kody-btn-spin {
+    to { transform: rotate(360deg); }
+}
+.skeleton-block,
+.skeleton-line {
+    border-radius: .5rem;
+    background: linear-gradient(90deg, var(--surface-soft) 25%, var(--surface-hover) 50%, var(--surface-soft) 75%);
+    background-size: 200% 100%;
+    animation: kody-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-line { height: .95rem; width: 100%; }
+.skeleton-block { min-height: 5rem; width: 100%; }
+@keyframes kody-skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Challenge evaluation polling state card. */
+.challenge-result-summary[data-challenge-status] .challenge-verdict::before {
+    content: '';
+    display: inline-block;
+    width: .55rem;
+    height: .55rem;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: kody-state-pulse 1.2s ease-in-out infinite;
+}
+
+/* Studio Craft error page card (403, 404, 419, 429). */
+.kody-error {
+    display: grid;
+    place-items: center;
+    padding: clamp(2rem, 5vw, 4rem) 1rem;
+}
+.kody-error-card {
+    width: min(100%, 34rem);
+    display: grid;
+    justify-items: center;
+    gap: .65rem;
+    padding: clamp(1.75rem, 4vw, 2.5rem);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--elev-3);
+    text-align: center;
+}
+.kody-error-card h1 {
+    margin: 0;
+}
+.kody-error-copy {
+    margin: 0 0 .5rem;
+    max-width: 44ch;
+    color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .state-pulse-dot,
+    .button.is-submitting::after,
+    .primary-button.is-submitting::after,
+    .skeleton-block,
+    .skeleton-line,
+    .challenge-result-summary[data-challenge-status] .challenge-verdict::before {
+        animation: none;
+    }
+}

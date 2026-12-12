@@ -24,17 +24,20 @@
         <div class="challenge-timer-track" aria-hidden="true"><span class="challenge-timer-fill" data-challenge-timer-bar></span></div>
     </div>
     @if($errors->any())
-        <div class="lesson-note" role="alert">
+        <x-state-banner state="error" title="Check your submission">
             @foreach($errors->all() as $error)
                 <p>{{ $error }}</p>
             @endforeach
-        </div>
+        </x-state-banner>
     @endif
     @if($participation?->active_submission_id)
-        <p class="lesson-note">Your last attempt is still being evaluated.</p>
-        <a class="button button-play" href="{{ route('challenge-attempts.show', $participation->active_submission_id) }}">View active attempt</a>
+        <x-state-banner state="pending" title="Evaluation in progress" :actionUrl="route('challenge-attempts.show', $participation->active_submission_id)" actionLabel="View active attempt">
+            <p>Your last attempt is still being evaluated. You can open its status page while we finish grading.</p>
+        </x-state-banner>
     @elseif(($participation->attempts ?? 0) >= 3)
-        <p class="lesson-note">You've used your three attempts. Explore another challenge to keep practicing.</p>
+        <x-state-banner state="locked" title="All three attempts used" :actionUrl="route('challenges.catalog')" actionLabel="Explore challenges">
+            <p>You've used your three attempts. Explore another challenge to keep practicing.</p>
+        </x-state-banner>
     @elseif($ready)
         <form class="studio-form challenge-solution-form" data-challenge-solution method="POST" action="{{ $attemptAction }}">
             @csrf

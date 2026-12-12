@@ -70,7 +70,7 @@
                 </p>
             </x-catalog-entry>
         @empty
-            <x-empty-state title="No courses found" description="Try another search or browse individual modules." :action-url="route('learning.catalog')" action-label="Browse modules" />
+            <x-empty-state icon="course" title="No courses found" description="Try another search or browse individual modules." :action-url="route('learning.catalog')" action-label="Browse modules" />
         @endforelse
     </div>
     {{ $courses->links() }}
