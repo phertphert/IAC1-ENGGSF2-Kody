@@ -1,6 +1,18 @@
 # Kody — Gamified Programming Learning Platform & Course Management System
 
+**Live site:** [https://kody.games](https://kody.games) *(deployed on Render + Supabase PostgreSQL)*
+
 Kody is a game-first programming education platform built as a **Laravel 13 modular monolith** backed by **PostgreSQL 17**, combining an 80-level progression Tower, 7 interactive coding arcade engines, timed quizzes, a full coding-challenge IDE, and a moderated Creator Studio & Course Management System.
+
+## Live Deployment & Integration Status
+
+| Service | Status on `kody.games` | Notes |
+| --- | --- | --- |
+| **Hosting & Database** | Active | Containerized Laravel app on Render (`render.yaml`) backed by Supabase PostgreSQL (`main/docs/render-supabase.md`) |
+| **Judge0 Code Execution** | Active | Live Python, Java, and C++ sandboxed challenge evaluation |
+| **Google OAuth & YouTube Verification** | Active | Account linking, sign-in, and creator YouTube embed ownership checks |
+| **Transactional Email (SMTP)** | Active | Verification OTP/links, account recovery, and notification delivery |
+| **Xendit (GCash Payments)** | Paused (Code Ready) | Full FIFO ledger, receipts, and webhook/reconciliation flows are implemented; live checkout remains paused pending business permit / merchant onboarding |
 
 ## Core Capabilities
 
